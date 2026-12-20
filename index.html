@@ -41,6 +41,18 @@
     <button id="btn-fire">FIRE</button>
   </div>
 
+  <!-- 同票ランダム抽選ルーレット演出画面 -->
+  <div id="roulette-overlay" style="display:none; position:absolute; inset:0; background:rgba(5,10,22,0.92); align-items:center; justify-content:center; padding:16px; z-index:45;">
+    <div class="lobby-card" style="border-color:#e67e22;">
+      <div id="roulette-icon" style="font-size:44px; margin-bottom:6px;">🎲</div>
+      <div id="roulette-sub" style="font-size:13px; color:#f39c12; font-weight:bold; margin-bottom:8px;">同票のためランダム抽選中...</div>
+      <div id="roulette-slot" style="background:#070b12; border:2px solid #f1c40f; border-radius:10px; padding:16px 10px; font-size:22px; font-weight:bold; color:#fff; margin-bottom:8px;">
+        🏢 3層アリーナ
+      </div>
+      <div id="roulette-note" style="font-size:11px; color:#aaa;">まもなくバトル開始！</div>
+    </div>
+  </div>
+
   <!-- 10キル先取 優勝画面 -->
   <div id="winner-overlay" style="display:none; position:absolute; inset:0; background:rgba(5,10,20,0.92); align-items:center; justify-content:center; padding:16px; z-index:40;">
     <div class="lobby-card" style="border-color:#f1c40f;">
@@ -58,7 +70,6 @@
       <h1>🧱 VOXEL 3D FPS</h1>
       <p class="sub">最大4人 立体アリーナ乱戦（10キル先取）</p>
 
-      <!-- ① 接続前のロビー表示 -->
       <div id="lobby-setup">
         <div class="section" style="padding:10px;">
           <div class="sec-title" style="margin-bottom:6px;">👤 ユーザーネーム</div>
@@ -78,54 +89,60 @@
         </div>
 
         <div class="section">
-          <button class="btn solo" onclick="startSolo()">🎯 1人で練習する（的撃ち）</button>
+          <div class="sec-title">🎯 1人で練習する（4ステージ選択）</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
+            <button class="btn solo" style="font-size:11px; padding:7px 2px;" onclick="startSolo(0)">🏢 3層アリーナ</button>
+            <button class="btn solo" style="font-size:11px; padding:7px 2px;" onclick="startSolo(1)">🏙️ 迷路市街地</button>
+            <button class="btn solo" style="font-size:11px; padding:7px 2px;" onclick="startSolo(2)">🚀 宇宙ステーション</button>
+            <button class="btn solo" style="font-size:11px; padding:7px 2px;" onclick="startSolo(3)">🏛️ 古代の神殿</button>
+          </div>
         </div>
       </div>
 
-      <!-- ② マッチング後の待機ルーム（武器・色・名前・定型チャット） -->
       <div id="lobby-wait" style="display:none;">
         <div class="section" style="padding:8px;">
           <div class="sec-title" id="wait-room-title">⚔️ 対戦待機ルーム（1/4人）</div>
 
-          <!-- 名前変更 -->
+          <div style="margin-bottom:6px;">
+            <div style="font-size:11px; color:#f1c40f; margin-bottom:4px;">🗳️ ステージ投票（同票はランダム抽選）</div>
+            <div id="vote-stage-btns" style="display:grid; grid-template-columns:1fr 1fr; gap:4px;"></div>
+          </div>
+
           <div class="wait-name-edit">
             <input id="wait-name-input" type="text" maxlength="10" placeholder="名前を変更" class="name-input" style="padding:5px; font-size:12px;">
             <button class="btn" style="width:auto; padding:5px 10px; font-size:11px;" onclick="updateNameInWait()">変更</button>
           </div>
 
-          <!-- 武器選択（3種類） -->
           <div style="display:flex; gap:4px; margin-bottom:6px;">
             <button id="wpn-0" class="btn" style="padding:5px 2px; font-size:11px; background:#27ae60;" onclick="selectWeapon(0)">⚖️標準</button>
             <button id="wpn-1" class="btn" style="padding:5px 2px; font-size:11px; background:#34495e;" onclick="selectWeapon(1)">⚡連射</button>
             <button id="wpn-2" class="btn" style="padding:5px 2px; font-size:11px; background:#34495e;" onclick="selectWeapon(2)">🎯狙撃</button>
           </div>
 
-          <!-- キャラ色選択（赤・青・緑・紫） -->
-          <div style="display:flex; gap:6px; justify-content:center; margin-bottom:8px;">
-            <button id="col-0" style="width:28px; height:24px; border-radius:4px; border:2px solid #fff; background:#e74c3c; cursor:pointer;" onclick="selectColor(0)"></button>
-            <button id="col-1" style="width:28px; height:24px; border-radius:4px; border:1px solid #555; background:#3498db; cursor:pointer;" onclick="selectColor(1)"></button>
-            <button id="col-2" style="width:28px; height:24px; border-radius:4px; border:1px solid #555; background:#2ecc71; cursor:pointer;" onclick="selectColor(2)"></button>
-            <button id="col-3" style="width:28px; height:24px; border-radius:4px; border:1px solid #555; background:#9b59b6; cursor:pointer;" onclick="selectColor(3)"></button>
+          <div style="display:flex; gap:6px; justify-content:center; margin-bottom:6px;">
+            <button id="col-0" style="width:28px; height:22px; border-radius:4px; border:2px solid #fff; background:#e74c3c; cursor:pointer;" onclick="selectColor(0)"></button>
+            <button id="col-1" style="width:28px; height:22px; border-radius:4px; border:1px solid #555; background:#3498db; cursor:pointer;" onclick="selectColor(1)"></button>
+            <button id="col-2" style="width:28px; height:22px; border-radius:4px; border:1px solid #555; background:#2ecc71; cursor:pointer;" onclick="selectColor(2)"></button>
+            <button id="col-3" style="width:28px; height:22px; border-radius:4px; border:1px solid #555; background:#9b59b6; cursor:pointer;" onclick="selectColor(3)"></button>
           </div>
 
-          <div id="wait-player-list" style="max-height:110px; overflow-y:auto;"></div>
+          <div id="wait-player-list" style="max-height:95px; overflow-y:auto;"></div>
 
-          <!-- ワンタップ定型チャット -->
-          <div style="display:flex; gap:4px; margin-top:6px;">
+          <div style="display:flex; gap:4px; margin-top:5px;">
             <button class="btn" style="padding:4px 2px; font-size:10px; background:#1f3a52;" onclick="sendQuickChat('よろしく！')">よろしく！</button>
             <button class="btn" style="padding:4px 2px; font-size:10px; background:#1f3a52;" onclick="sendQuickChat('準備OK！')">準備OK！</button>
             <button class="btn" style="padding:4px 2px; font-size:10px; background:#1f3a52;" onclick="sendQuickChat('ナイス！')">ナイス！</button>
             <button class="btn" style="padding:4px 2px; font-size:10px; background:#1f3a52;" onclick="sendQuickChat('もう1戦！')">もう1戦！</button>
           </div>
 
-          <div id="chat-log" class="chat-box" style="height:58px; margin-top:5px;"></div>
+          <div id="chat-log" class="chat-box" style="height:50px; margin-top:4px;"></div>
           <div class="chat-input-row">
             <input id="chat-input" type="text" maxlength="40" placeholder="メッセージを送る..." onkeydown="if(event.key==='Enter') sendChat()">
             <button class="btn" style="width:auto; padding:5px 10px; font-size:11px;" onclick="sendChat()">送信</button>
           </div>
 
-          <button id="btn-ready" class="btn primary" style="margin-top:8px; font-size:14px;" onclick="toggleReady()">スタート（準備完了）</button>
-          <button class="btn" style="margin-top:5px; background:#555; font-size:11px; padding:5px;" onclick="leaveRoom()">部屋を出る</button>
+          <button id="btn-ready" class="btn primary" style="margin-top:6px; font-size:14px;" onclick="toggleReady()">スタート（準備完了）</button>
+          <button class="btn" style="margin-top:4px; background:#555; font-size:11px; padding:5px;" onclick="leaveRoom()">部屋を出る</button>
         </div>
       </div>
 
@@ -155,7 +172,11 @@
       const cdn2 = atob("aHR0cHM6Ly91bnBrZy5jb20vcGVlcmpzQDEuNS40L2Rpc3QvcGVlcmpzLm1pbi5qcw==");
       await loadScript(cdn1);
       await loadScript(cdn2);
-      await loadScript("stage.js");
+      await loadScript("stage_core.js");
+      await loadScript("stage1.js");
+      await loadScript("stage2.js");
+      await loadScript("stage3.js");
+      await loadScript("stage4.js");
       await loadScript("net.js");
       await loadScript("net_ui.js");
       await loadScript("main.js");
