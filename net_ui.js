@@ -5,12 +5,8 @@ function voteStage(stageName) {
   const me = roomPlayers[myPeerId];
   const nextVote = (me && me.vote === stageName) ? null : stageName;
   if (me) me.vote = nextVote;
-  if (isHost) {
-    broadcastState();
-  } else {
-    updateWaitingUI();
-    sendNet({ type: "vote", stageName: nextVote });
-  }
+  if (isHost) broadcastState();
+  else { updateWaitingUI(); sendNet({ type: "vote", stageName: nextVote }); }
 }
 
 function enterWaitingRoom(roomNum) {
@@ -47,14 +43,11 @@ function syncMyProfile() {
 }
 
 function selectWeapon(idx) {
-  player.weaponIdx = idx;
-  applyWeaponStats();
-  syncMyProfile();
+  player.weaponIdx = idx; applyWeaponStats(); syncMyProfile();
 }
 
 function selectColor(idx) {
-  player.colorIdx = idx;
-  syncMyProfile();
+  player.colorIdx = idx; syncMyProfile();
 }
 
 function updateNameInWait() {
@@ -94,6 +87,9 @@ function escapeHtml(str) {
 }
 
 function updateWaitingUI() {
+  const rejoinBtn = document.getElementById("btn-rejoin-match");
+  if (rejoinBtn) rejoinBtn.style.display = (isOnline && roomMatchActive) ? "block" : "none";
+
   const voteBox = document.getElementById("vote-stage-btns");
   if (voteBox) {
     const myVote = roomPlayers[myPeerId]?.vote ?? null;
@@ -119,134 +115,22 @@ function updateWaitingUI() {
     const row = document.createElement("div");
     row.className = "wait-row";
     const isMe = id === myPeerId;
-    const dotColor = COLOR_HEX[(p.colorIdx ?? 0) % 4];
-    const wLabel = WEAPON_LABELS[(p.weaponIdx ?? 0) % 3];
+    const dotColor = COLOR_HEX.at((p.colorIdx ?? 0) % 4);
+    const wLabel = WEAPON_LABELS.at((p.weaponIdx ?? 0) % 3);
+    const isFighting = roomMatchActive && p.inBattle;
+    const badgeText = isFighting ? "⚔️ 戦闘中" : (p.ready ? "準備OK！" : "準備中…");
+    const badgeClass = (isFighting || p.ready) ? "ok" : "wait";
     row.innerHTML = `<span style="font-weight:bold; color:${isMe ? "#f1c40f" : "#5dade2"}">
       <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${dotColor};margin-right:4px;"></span>${escapeHtml(p.name)} <small style="color:#ccc;">[${wLabel}]</small></span>
-      <span class="badge ${p.ready ? "ok" : "wait"}">${p.ready ? "準備OK！" : "準備中…"}</span>`;
+      <span class="badge ${badgeClass}">${badgeText}</span>`;
     list.appendChild(row);
   });
+
   const me = roomPlayers[myPeerId];
   const btn = document.getElementById("btn-ready");
   if (me && btn) {
-    btn.textContent = me.ready ? "キャンセル（全員待ち中…）" : "スタート（準備完了）";
+    btn.style.display = (isOnline && roomMatchActive) ? "none" : "block";
+    btn.textContent = me.ready ? "キャンセル（準備解除）" : "スタート（準備完了）";
     btn.style.background = me.ready ? "#d35400" : "#27ae60";
   }
-}
-
-function toggleReady() {
-  const me = roomPlayers[myPeerId];
-  if (!me) return;
-  const nextVal = !me.ready;
-  me.ready = nextVal;
-  if (isHost) { broadcastState(); checkAllReady(); }
-  else { updateWaitingUI(); sendNet({ type: "ready", val: nextVal }); }
-}
-
-function decideVotedStage() {
-  const stages = StageManager.stages;
-  const counts = stages.map(st => Object.values(roomPlayers).filter(p => p.vote === st.name).length);
-  const maxVotes = Math.max(...counts);
-  const topCandidates = [];
-  counts.forEach((c, idx) => { if (c === maxVotes) topCandidates.push(stages[idx].name); });
-  const chosenName = topCandidates[Math.floor(Math.random() * topCandidates.length)];
-  return { stageName: chosenName, wasTie: topCandidates.length > 1 };
-}
-
-function checkAllReady() {
-  if (!isHost || matchStarted) return;
-  const list = Object.values(roomPlayers);
-  if (list.length >= 2 && list.every(p => p.ready)) {
-    const { stageName, wasTie } = decideVotedStage();
-    decidedStageName = stageName; // ★ホストの抽選結果を確定保存
-    broadcastState();
-    broadcast({ type: "start", stageName: decidedStageName, wasTie });
-    startOnlineMatch(decidedStageName, wasTie);
-  }
-}
-
-function playRouletteAnimation(finalStageName, onComplete) {
-  const overlay = document.getElementById("roulette-overlay");
-  const slot = document.getElementById("roulette-slot");
-  const sub = document.getElementById("roulette-sub");
-  const icon = document.getElementById("roulette-icon");
-  const note = document.getElementById("roulette-note");
-
-  document.getElementById("lobby").style.display = "none";
-  overlay.style.display = "flex";
-  icon.textContent = "🎲";
-  sub.textContent = "同票のためランダム抽選中...";
-  sub.style.color = "#f39c12";
-  slot.style.borderColor = "#f1c40f";
-  slot.style.color = "#fff";
-  note.textContent = "ステージを選んでいます...";
-
-  const stages = StageManager.stages;
-  const finalIdx = Math.max(0, stages.findIndex(s => s.name === finalStageName));
-  let step = 0;
-  const maxSteps = 14;
-
-  function tick() {
-    if (step < maxSteps) {
-      const showIdx = (finalIdx + (maxSteps - step)) % stages.length;
-      slot.textContent = stages[showIdx]?.name || "";
-      const waitMs = 70 + step * 18;
-      step++;
-      setTimeout(tick, waitMs);
-    } else {
-      icon.textContent = "🎉";
-      sub.textContent = "抽選結果が決定しました！";
-      sub.style.color = "#2ecc71";
-      slot.textContent = `✨ ${finalStageName} ✨`;
-      slot.style.borderColor = "#2ecc71";
-      slot.style.color = "#f1c40f";
-      note.textContent = "バトルスタート！！";
-      setTimeout(() => {
-        overlay.style.display = "none";
-        onComplete();
-      }, 950);
-    }
-  }
-  tick();
-}
-
-function startOnlineMatch(stageName, wasTie = false) {
-  const targetStage = decidedStageName || stageName;
-  const launchBattle = () => {
-    matchStarted = true;
-    StageManager.loadByName(scene, targetStage);
-    document.getElementById("winner-overlay").style.display = "none";
-    document.getElementById("lobby").style.display = "none";
-    resetMatch();
-    const stName = StageManager.getCurrent()?.name || "";
-    const prefix = wasTie ? "🎲 抽選決定！→ " : "🗳️ 投票決定！→ ";
-    showBanner(`${prefix}【${stName}】10キル先取`);
-  };
-
-  if (wasTie) {
-    playRouletteAnimation(targetStage, launchBattle);
-  } else {
-    launchBattle();
-  }
-}
-
-function cleanupNet() {
-  Object.values(clientConns).forEach(c => c.close());
-  Object.keys(clientConns).forEach(k => delete clientConns[k]);
-  Object.keys(roomPlayers).forEach(k => delete roomPlayers[k]);
-  if (hostConn) hostConn.close();
-  if (peer) peer.destroy();
-  decidedStageName = "";
-  clearAllEnemyAvatars();
-}
-
-function leaveRoom() {
-  cleanupNet();
-  isOnline = false; isHost = false; matchStarted = false;
-  document.getElementById("roulette-overlay").style.display = "none";
-  document.getElementById("winner-overlay").style.display = "none";
-  document.getElementById("lobby-wait").style.display = "none";
-  document.getElementById("lobby-setup").style.display = "block";
-  document.getElementById("room-display").textContent = "";
-  setStatus("未接続（通信待機中）");
 }
