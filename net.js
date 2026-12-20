@@ -6,6 +6,23 @@ let matchStarted = false;
 let roomMatchActive = false;
 let decidedStageName = "";
 
+// 学校Wi-Fi対策：HTTPS(443番ポート)固定＋STUNサーバー複数指定でPeerを生成
+function createSafePeer(customId = null) {
+  const opts = {
+    host: atob("MC5wZWVyanMuY29t"),
+    port: 443,
+    secure: true,
+    config: {
+      iceServers: [
+        { urls: atob("c3R1bjpzdHVuLmwuZ29vZ2xlLmNvbToxOTMwMg==") },
+        { urls: atob("c3R1bjpzdHVuMS5sLmdvb2dsZS5jb206MTkzMDI=") },
+        { urls: atob("c3R1bjpzdHVuMi5sLmdvb2dsZS5jb206MTkzMDI=") }
+      ]
+    }
+  };
+  return customId ? new Peer(customId, opts) : new Peer(opts);
+}
+
 function setStatus(msg) {
   const el = document.getElementById("net-status");
   if (el) el.textContent = msg;
@@ -20,7 +37,7 @@ function createRoom() {
   isHost = true;
   roomMatchActive = false;
   decidedStageName = "";
-  peer = new Peer("voxelfps-" + roomNum);
+  peer = createSafePeer("voxelfps-" + roomNum);
   peer.on("open", (id) => {
     myPeerId = id; isOnline = true; matchStarted = false;
     roomPlayers[myPeerId] = { name: player.name, ready: false, inBattle: false, score: 0, colorIdx: player.colorIdx, weaponIdx: player.weaponIdx, vote: null };
@@ -47,7 +64,7 @@ function createRoom() {
       broadcastState(); checkAllReady();
     });
   });
-  peer.on("error", () => setStatus("通信エラー: もう一度試してください"));
+  peer.on("error", (err) => setStatus("通信エラー(" + (err.type || "接続不可") + "): 再試行してね"));
 }
 
 function joinRoom() {
@@ -59,10 +76,10 @@ function joinRoom() {
   isHost = false;
   roomMatchActive = false;
   decidedStageName = "";
-  peer = new Peer();
+  peer = createSafePeer();
   peer.on("open", (id) => {
     myPeerId = id;
-    hostConn = peer.connect("voxelfps-" + code);
+    hostConn = peer.connect("voxelfps-" + code, { reliable: true });
     hostConn.on("open", () => {
       isOnline = true; matchStarted = false;
       enterWaitingRoom(code);
@@ -71,10 +88,9 @@ function joinRoom() {
     hostConn.on("data", (data) => handleClientData(data));
     hostConn.on("close", () => { showBanner("ホストとの接続が切れました"); leaveRoom(); });
   });
-  peer.on("error", () => setStatus("部屋が見つかりません（IDを確認してね）"));
+  peer.on("error", (err) => setStatus("部屋に接続できません(" + (err.type || "不明") + ")"));
 }
 
-// ★全員が待機ルームに戻ったら試合進行中フラグを解除し、再スタート可能にする
 function checkAllReturnedToLobby() {
   if (!isHost || !roomMatchActive) return;
   const list = Object.values(roomPlayers);
