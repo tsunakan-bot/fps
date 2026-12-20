@@ -29,9 +29,7 @@
   <div id="banner"></div>
 
   <div id="touch-layer">
-    <div id="left-zone">
-      <div id="stick-base"><div id="stick-knob"></div></div>
-    </div>
+    <div id="left-zone"><div id="stick-base"><div id="stick-knob"></div></div></div>
     <div id="right-zone"></div>
   </div>
 
@@ -41,19 +39,15 @@
     <button id="btn-fire">FIRE</button>
   </div>
 
-  <!-- 同票ランダム抽選ルーレット演出画面 -->
   <div id="roulette-overlay" style="display:none; position:absolute; inset:0; background:rgba(5,10,22,0.92); align-items:center; justify-content:center; padding:16px; z-index:45;">
     <div class="lobby-card" style="border-color:#e67e22;">
       <div id="roulette-icon" style="font-size:44px; margin-bottom:6px;">🎲</div>
       <div id="roulette-sub" style="font-size:13px; color:#f39c12; font-weight:bold; margin-bottom:8px;">同票のためランダム抽選中...</div>
-      <div id="roulette-slot" style="background:#070b12; border:2px solid #f1c40f; border-radius:10px; padding:16px 10px; font-size:22px; font-weight:bold; color:#fff; margin-bottom:8px;">
-        🏢 3層アリーナ
-      </div>
+      <div id="roulette-slot" style="background:#070b12; border:2px solid #f1c40f; border-radius:10px; padding:16px 10px; font-size:22px; font-weight:bold; color:#fff; margin-bottom:8px;">🏢 3層アリーナ</div>
       <div id="roulette-note" style="font-size:11px; color:#aaa;">まもなくバトル開始！</div>
     </div>
   </div>
 
-  <!-- 10キル先取 優勝画面 -->
   <div id="winner-overlay" style="display:none; position:absolute; inset:0; background:rgba(5,10,20,0.92); align-items:center; justify-content:center; padding:16px; z-index:40;">
     <div class="lobby-card" style="border-color:#f1c40f;">
       <div style="font-size:44px; margin-bottom:4px;">🏆</div>
@@ -64,23 +58,67 @@
     </div>
   </div>
 
-  <!-- ロビー＆対戦待機ルーム画面 -->
+  <div id="settings-overlay" style="display:none; position:absolute; inset:0; background:rgba(5,10,20,0.94); align-items:center; justify-content:center; padding:12px; z-index:50;">
+    <div class="lobby-card" style="border-color:#5dade2; text-align:left; max-height:94dvh; overflow-y:auto;">
+      <h1 style="text-align:center; font-size:18px; margin-bottom:8px;">⚙️ ゲーム設定</h1>
+
+      <div class="section" style="padding:8px;">
+        <div style="font-size:12px; margin-bottom:5px;">👤 ユーザーネーム（最大10文字）</div>
+        <input id="player-name-input" type="text" maxlength="10" placeholder="名前を入力" class="name-input" oninput="savePlayerName()">
+      </div>
+
+      <div class="section" style="padding:8px;">
+        <div style="font-size:12px; margin-bottom:6px;">🎨 キャラカラー</div>
+        <div style="display:flex; gap:8px; justify-content:center;">
+          <button id="col-0" style="width:36px; height:26px; border-radius:6px; border:2px solid #fff; background:#e74c3c; cursor:pointer;" onclick="selectColor(0)"></button>
+          <button id="col-1" style="width:36px; height:26px; border-radius:6px; border:1px solid #555; background:#3498db; cursor:pointer;" onclick="selectColor(1)"></button>
+          <button id="col-2" style="width:36px; height:26px; border-radius:6px; border:1px solid #555; background:#2ecc71; cursor:pointer;" onclick="selectColor(2)"></button>
+          <button id="col-3" style="width:36px; height:26px; border-radius:6px; border:1px solid #555; background:#9b59b6; cursor:pointer;" onclick="selectColor(3)"></button>
+        </div>
+      </div>
+
+      <div class="section" style="padding:8px;">
+        <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+          <span>🎯 視点感度</span><strong id="val-sens" style="color:#f1c40f;">1.0倍</strong>
+        </div>
+        <input id="opt-sens" type="range" min="0.3" max="2.5" step="0.1" value="1.0" style="width:100%;" oninput="updateGameSettings()">
+      </div>
+
+      <div class="section" style="padding:8px;">
+        <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
+          <span>👁️ 視野角（FOV）</span><strong id="val-fov" style="color:#f1c40f;">75°</strong>
+        </div>
+        <input id="opt-fov" type="range" min="60" max="105" step="5" value="75" style="width:100%;" oninput="updateGameSettings()">
+      </div>
+
+      <div class="section" style="padding:8px; display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-size:12px;">↕️ 上下視点の反転</span>
+        <button id="btn-invert-y" class="btn" style="width:auto; padding:5px 12px; font-size:11px; background:#34495e;" onclick="toggleInvertY()">OFF（通常）</button>
+      </div>
+
+      <div class="section" style="padding:8px;">
+        <div style="font-size:12px; margin-bottom:6px;">➕ 照準（クロスヘア）の色</div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn" style="padding:5px; font-size:11px; background:#555;" onclick="setCrosshairColor('#ffffff')">白</button>
+          <button class="btn" style="padding:5px; font-size:11px; background:#27ae60;" onclick="setCrosshairColor('#00ff66')">緑</button>
+          <button class="btn" style="padding:5px; font-size:11px; background:#c0392b;" onclick="setCrosshairColor('#ff4757')">赤</button>
+          <button class="btn" style="padding:5px; font-size:11px; background:#2980b9;" onclick="setCrosshairColor('#00ffff')">水色</button>
+        </div>
+      </div>
+
+      <button class="btn primary" style="font-size:14px;" onclick="closeSettings()">閉じる（自動保存）</button>
+    </div>
+  </div>
   <div id="lobby">
     <div class="lobby-card" style="max-height:94dvh; overflow-y:auto;">
       <h1>🧱 VOXEL 3D FPS</h1>
       <p class="sub">最大4人 立体アリーナ乱戦（10キル先取）</p>
 
       <div id="lobby-setup">
-        <div class="section" style="padding:10px;">
-          <div class="sec-title" style="margin-bottom:6px;">👤 ユーザーネーム</div>
-          <input id="player-name-input" type="text" maxlength="10" placeholder="名前を入力（最大10文字）" class="name-input">
-        </div>
-
         <div class="section">
           <div class="sec-title">📡 友達とリアルタイム対戦（最大4人）</div>
           <button class="btn primary" onclick="createRoom()">部屋を作る（ID発行）</button>
           <div id="room-display" class="room-code"></div>
-
           <div class="join-row">
             <input id="join-id" type="tel" maxlength="4" placeholder="4桁ID">
             <button class="btn" onclick="joinRoom()">参加する</button>
@@ -97,23 +135,19 @@
             <button class="btn solo" style="font-size:11px; padding:7px 2px;" onclick="startSolo(3)">🏛️ 古代の神殿</button>
           </div>
         </div>
+
+        <button class="btn" style="background:#34495e; margin-bottom:6px; font-size:12px;" onclick="openSettings()">⚙️ ゲーム設定（名前・色・感度・視野角）</button>
       </div>
 
       <div id="lobby-wait" style="display:none;">
         <div class="section" style="padding:8px;">
           <div class="sec-title" id="wait-room-title">⚔️ 対戦待機ルーム（1/4人）</div>
 
-          <!-- ★ 試合進行中に出る途中再参戦ボタン ★ -->
           <button id="btn-rejoin-match" class="btn" style="display:none; background:#e67e22; margin-bottom:6px; font-size:13px;" onclick="rejoinActiveMatch()">⚔️ 進行中のバトルに再参戦！</button>
 
           <div style="margin-bottom:6px;">
             <div style="font-size:11px; color:#f1c40f; margin-bottom:4px;">🗳️ ステージ投票（同票はランダム抽選）</div>
             <div id="vote-stage-btns" style="display:grid; grid-template-columns:1fr 1fr; gap:4px;"></div>
-          </div>
-
-          <div class="wait-name-edit">
-            <input id="wait-name-input" type="text" maxlength="10" placeholder="名前を変更" class="name-input" style="padding:5px; font-size:12px;">
-            <button class="btn" style="width:auto; padding:5px 10px; font-size:11px;" onclick="updateNameInWait()">変更</button>
           </div>
 
           <div style="display:flex; gap:4px; margin-bottom:6px;">
@@ -122,14 +156,7 @@
             <button id="wpn-2" class="btn" style="padding:5px 2px; font-size:11px; background:#34495e;" onclick="selectWeapon(2)">🎯狙撃</button>
           </div>
 
-          <div style="display:flex; gap:6px; justify-content:center; margin-bottom:6px;">
-            <button id="col-0" style="width:28px; height:22px; border-radius:4px; border:2px solid #fff; background:#e74c3c; cursor:pointer;" onclick="selectColor(0)"></button>
-            <button id="col-1" style="width:28px; height:22px; border-radius:4px; border:1px solid #555; background:#3498db; cursor:pointer;" onclick="selectColor(1)"></button>
-            <button id="col-2" style="width:28px; height:22px; border-radius:4px; border:1px solid #555; background:#2ecc71; cursor:pointer;" onclick="selectColor(2)"></button>
-            <button id="col-3" style="width:28px; height:22px; border-radius:4px; border:1px solid #555; background:#9b59b6; cursor:pointer;" onclick="selectColor(3)"></button>
-          </div>
-
-          <div id="wait-player-list" style="max-height:95px; overflow-y:auto;"></div>
+          <div id="wait-player-list" style="max-height:110px; overflow-y:auto;"></div>
 
           <div style="display:flex; gap:4px; margin-top:5px;">
             <button class="btn" style="padding:4px 2px; font-size:10px; background:#1f3a52;" onclick="sendQuickChat('よろしく！')">よろしく！</button>
@@ -145,7 +172,10 @@
           </div>
 
           <button id="btn-ready" class="btn primary" style="margin-top:6px; font-size:14px;" onclick="toggleReady()">スタート（準備完了）</button>
-          <button class="btn" style="margin-top:4px; background:#555; font-size:11px; padding:5px;" onclick="leaveRoom()">部屋を出る</button>
+          <div style="display:flex; gap:6px; margin-top:4px;">
+            <button class="btn" style="background:#34495e; font-size:11px; padding:5px;" onclick="openSettings()">⚙️ 設定（名前・色・感度）</button>
+            <button class="btn" style="background:#555; font-size:11px; padding:5px;" onclick="leaveRoom()">部屋を出る</button>
+          </div>
         </div>
       </div>
 
@@ -184,6 +214,7 @@
       await loadScript("net_ui.js");
       await loadScript("net_match.js");
       await loadScript("main.js");
+      await loadScript("game_flow.js");
       await loadScript("touch.js");
       await loadScript("combat.js");
     } catch (e) {
