@@ -3,6 +3,7 @@ const WIN_KILLS = 10;
 let peer = null, isHost = false, isOnline = false, myPeerId = "", hostConn = null;
 const clientConns = {}, roomPlayers = {};
 let matchStarted = false;
+let decidedStageName = ""; // ★ホストが抽選・決定したステージ名を常に保持
 
 function setStatus(msg) {
   const el = document.getElementById("net-status");
@@ -16,10 +17,11 @@ function createRoom() {
   setStatus("部屋を作成中...");
   cleanupNet();
   isHost = true;
+  decidedStageName = "";
   peer = new Peer("voxelfps-" + roomNum);
   peer.on("open", (id) => {
     myPeerId = id; isOnline = true; matchStarted = false;
-    roomPlayers[myPeerId] = { name: player.name, ready: false, score: 0, colorIdx: player.colorIdx, weaponIdx: player.weaponIdx };
+    roomPlayers[myPeerId] = { name: player.name, ready: false, score: 0, colorIdx: player.colorIdx, weaponIdx: player.weaponIdx, vote: null };
     enterWaitingRoom(roomNum);
   });
   peer.on("connection", (c) => {
@@ -30,7 +32,7 @@ function createRoom() {
       clientConns[c.peer] = c;
       const used = Object.values(roomPlayers).map(p => p.colorIdx);
       let col = 0; while (used.includes(col)) col++;
-      roomPlayers[c.peer] = { name: "PLAYER", ready: false, score: 0, colorIdx: col, weaponIdx: 0 };
+      roomPlayers[c.peer] = { name: "PLAYER", ready: false, score: 0, colorIdx: col, weaponIdx: 0, vote: null };
       broadcastState();
     });
     c.on("data", (data) => handleHostData(c.peer, data));
@@ -52,6 +54,7 @@ function joinRoom() {
   setStatus("部屋 " + code + " に接続中...");
   cleanupNet();
   isHost = false;
+  decidedStageName = "";
   peer = new Peer();
   peer.on("open", (id) => {
     myPeerId = id;
@@ -74,6 +77,9 @@ function handleHostData(fromId, data) {
       roomPlayers[fromId].colorIdx = data.colorIdx ?? 1;
       roomPlayers[fromId].weaponIdx = data.weaponIdx ?? 0;
     }
+    broadcastState();
+  } else if (data.type === "vote") {
+    if (roomPlayers[fromId]) roomPlayers[fromId].vote = data.stageName;
     broadcastState();
   } else if (data.type === "ready") {
     if (roomPlayers[fromId]) roomPlayers[fromId].ready = data.val;
@@ -106,7 +112,8 @@ function checkWinner() {
   for (const p of Object.values(roomPlayers)) {
     if (p.score >= WIN_KILLS) {
       const snap = JSON.parse(JSON.stringify(roomPlayers));
-      Object.values(roomPlayers).forEach(pl => pl.ready = false);
+      Object.values(roomPlayers).forEach(pl => { pl.ready = false; pl.vote = null; });
+      decidedStageName = "";
       broadcastState();
       broadcast({ type: "winner", winnerName: p.name, players: snap });
       showWinnerScreen(p.name, snap);
@@ -121,9 +128,20 @@ function handleClientData(data) {
     for (const k of Object.keys(roomPlayers)) { if (!data.players[k]) removeEnemyAvatar(k); }
     Object.keys(roomPlayers).forEach(k => delete roomPlayers[k]);
     Object.assign(roomPlayers, data.players);
+
+    // ★ホストが決定したステージ名を受け取り、試合中なら強制的に合わせる
+    if (data.decidedStageName) {
+      decidedStageName = data.decidedStageName;
+      if (matchStarted && StageManager.getCurrent()?.name !== decidedStageName) {
+        StageManager.loadByName(scene, decidedStageName);
+        respawnPlayer();
+      }
+    }
     updateWaitingUI(); updateHUD();
-  } else if (data.type === "start") { startOnlineMatch(); }
-  else if (data.type === "winner") { showWinnerScreen(data.winnerName, data.players); }
+  } else if (data.type === "start") {
+    decidedStageName = data.stageName;
+    startOnlineMatch(data.stageName, data.wasTie);
+  } else if (data.type === "winner") { showWinnerScreen(data.winnerName, data.players); }
   else if (data.type === "chat") { appendChat(data.sender, data.text, "#5dade2"); }
   else if (data.type === "sys") { appendChat("システム", data.text, "#aaa"); }
   else if (data.type === "sys_banner") { showBanner(data.text); }
@@ -137,7 +155,7 @@ function broadcast(obj, exceptId = null) {
 }
 function broadcastState() {
   if (!isHost) return;
-  broadcast({ type: "state", players: roomPlayers });
+  broadcast({ type: "state", players: roomPlayers, decidedStageName });
   updateWaitingUI(); updateHUD();
 }
 function sendNet(obj) {
