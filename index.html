@@ -40,7 +40,7 @@
     <button id="btn-fire">FIRE</button>
   </div>
 
-  <!-- ★ 10キル先取 優勝画面 ★ -->
+  <!-- 10キル先取 優勝画面 -->
   <div id="winner-overlay" style="display:none; position:absolute; inset:0; background:rgba(5,10,20,0.92); align-items:center; justify-content:center; padding:16px; z-index:40;">
     <div class="lobby-card" style="border-color:#f1c40f;">
       <div style="font-size:44px; margin-bottom:4px;">🏆</div>
@@ -57,7 +57,6 @@
       <h1>🧱 VOXEL 3D FPS</h1>
       <p class="sub">最大4人 立体アリーナ乱戦（10キル先取）</p>
 
-      <!-- ① 接続前のロビー表示 -->
       <div id="lobby-setup">
         <div class="section" style="padding:10px;">
           <div class="sec-title" style="margin-bottom:6px;">👤 ユーザーネーム</div>
@@ -81,7 +80,6 @@
         </div>
       </div>
 
-      <!-- ② マッチング後の待機場所 -->
       <div id="lobby-wait" style="display:none;">
         <div class="section" style="padding:10px;">
           <div class="sec-title" id="wait-room-title">⚔️ 対戦待機ルーム（1/4人）</div>
@@ -110,28 +108,35 @@
 </div>
 
 <script>
+  window.onerror = function(msg, url, line) {
+    alert("エラー発生: " + msg + "\nファイル: " + url + " (" + line + "行目)");
+  };
+
   function loadScript(src) {
     return new Promise((resolve, reject) => {
       const s = document.createElement("script");
-      s.src = src;
+      s.src = src + (src.startsWith("http") ? "" : "?v=" + Date.now());
       s.onload = resolve;
-      s.onerror = reject;
+      s.onerror = () => reject(new Error("読み込み失敗: " + src));
       document.body.appendChild(s);
     });
   }
 
   (async () => {
-    const h = "https://";
-    const cdn1 = h + "cdnjs.cloudflare." + "com/ajax/libs/three.js/r128/three.min.js";
-    const cdn2 = h + "unpkg." + "com/peerjs@1.5.4/dist/peerjs.min.js";
-    await loadScript(cdn1);
-    await loadScript(cdn2);
-    await loadScript("stage.js");
-    await loadScript("net.js");
-    await loadScript("net_ui.js");
-    await loadScript("main.js");
-    await loadScript("touch.js");
-    await loadScript("combat.js");
+    try {
+      const cdn1 = atob("aHR0cHM6Ly9jZG5qcy5jbG91ZGZsYXJlLmNvbS9hamF4L2xpYnMvdGhyZWUuanMvcjEyOC90aHJlZS5taW4uanM=");
+      const cdn2 = atob("aHR0cHM6Ly91bnBrZy5jb20vcGVlcmpzQDEuNS40L2Rpc3QvcGVlcmpzLm1pbi5qcw==");
+      await loadScript(cdn1);
+      await loadScript(cdn2);
+      await loadScript("stage.js");
+      await loadScript("net.js");
+      await loadScript("net_ui.js");
+      await loadScript("main.js");
+      await loadScript("touch.js");
+      await loadScript("combat.js");
+    } catch (e) {
+      alert(e.message);
+    }
   })();
 </script>
 </body>
