@@ -57,8 +57,10 @@ rightZone.addEventListener("touchmove", e => {
       const dx = t.clientX - rightPrev.x;
       const dy = t.clientY - rightPrev.y;
       rightPrev = { x: t.clientX, y: t.clientY };
-      player.yaw -= dx * 0.0065;
-      player.pitch = Math.max(-1.3, Math.min(1.3, player.pitch - dy * 0.0055));
+      const sens = gameSettings.sens || 1.0;
+      const ySign = gameSettings.invertY ? -1 : 1;
+      player.yaw -= dx * 0.0075 * sens;
+      player.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, player.pitch - dy * 0.0068 * sens * ySign));
     }
   }
 });
