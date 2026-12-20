@@ -12,7 +12,7 @@ function spawnBullet(origin, dir, isMine, ownerId = "", speed = 0.95, dmg = 20) 
 let reloadTimer = null;
 function startReload() {
   if (!matchStarted || player.isReloading || player.ammo >= player.maxAmmo) return;
-  const w = WEAPONS[player.weaponIdx] || WEAPONS[0];
+  const w = WEAPONS.at(player.weaponIdx) || WEAPONS.at(0);
   player.isReloading = true;
   updateHUD();
   showBanner(`🔄 リロード中... (${(w.reloadMs / 1000).toFixed(1)}秒)`);
@@ -29,7 +29,7 @@ function shoot() {
   if (!matchStarted || player.isReloading) return;
   if (player.ammo <= 0) { startReload(); return; }
 
-  const w = WEAPONS[player.weaponIdx] || WEAPONS[0];
+  const w = WEAPONS.at(player.weaponIdx) || WEAPONS.at(0);
   player.ammo--;
   updateHUD();
 
@@ -72,6 +72,7 @@ window.addEventListener("mousedown", e => {
   if (e.target.closest("button") || e.target.closest("input")) return;
   if (document.getElementById("lobby").style.display !== "none") return;
   if (document.getElementById("winner-overlay").style.display !== "none") return;
+  if (document.getElementById("settings-overlay").style.display !== "none") return;
 
   isMouseDragging = true;
   if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
@@ -84,9 +85,12 @@ window.addEventListener("mouseup", () => { isMouseDragging = false; });
 
 window.addEventListener("mousemove", e => {
   if (document.getElementById("lobby").style.display !== "none") return;
+  if (document.getElementById("settings-overlay").style.display !== "none") return;
   if (document.pointerLockElement === canvas || isMouseDragging) {
-    player.yaw -= e.movementX * 0.0028;
-    player.pitch = Math.max(-1.3, Math.min(1.3, player.pitch - e.movementY * 0.0025));
+    const sens = gameSettings.sens || 1.0;
+    const ySign = gameSettings.invertY ? -1 : 1;
+    player.yaw -= e.movementX * 0.0032 * sens;
+    player.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, player.pitch - e.movementY * 0.0028 * sens * ySign));
   }
 });
 
@@ -95,15 +99,17 @@ function animate() {
   requestAnimationFrame(animate);
 
   let kx = 0, kz = 0;
-  if (document.getElementById("lobby").style.display === "none") {
+  const sens = gameSettings.sens || 1.0;
+  const ySign = gameSettings.invertY ? -1 : 1;
+  if (document.getElementById("lobby").style.display === "none" && document.getElementById("settings-overlay").style.display === "none") {
     if (keys["KeyW"]) kz -= 1;
     if (keys["KeyS"]) kz += 1;
     if (keys["KeyA"]) kx -= 1;
     if (keys["KeyD"]) kx += 1;
-    if (keys["ArrowLeft"])  player.yaw += 0.04;
-    if (keys["ArrowRight"]) player.yaw -= 0.04;
-    if (keys["ArrowUp"])    player.pitch = Math.min(1.3, player.pitch + 0.03);
-    if (keys["ArrowDown"])  player.pitch = Math.max(-1.3, player.pitch - 0.03);
+    if (keys["ArrowLeft"])  player.yaw += 0.045 * sens;
+    if (keys["ArrowRight"]) player.yaw -= 0.045 * sens;
+    if (keys["ArrowUp"])    player.pitch = Math.min(MAX_PITCH, player.pitch + 0.038 * sens * ySign);
+    if (keys["ArrowDown"])  player.pitch = Math.max(-MAX_PITCH, player.pitch - 0.038 * sens * ySign);
   }
   pcMoveVec.x = kx;
   pcMoveVec.z = kz;
@@ -141,9 +147,9 @@ function animate() {
 
     if (!hit && b.isMine && !isOnline) {
       for (let j = targets.length - 1; j >= 0; j--) {
-        if (b.mesh.position.distanceTo(targets[j].position) < 0.9) {
+        if (b.mesh.position.distanceTo(targets.at(j).position) < 0.9) {
           hit = true;
-          scene.remove(targets[j]);
+          scene.remove(targets.at(j));
           targets.splice(j, 1);
           player.soloScore++;
           showBanner("ターゲット撃破！");
