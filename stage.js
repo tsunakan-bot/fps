@@ -20,13 +20,12 @@ function addBlock(scene, x, y, z, w, h, d, color) {
   return mesh;
 }
 
-// 床と隙間なく密着する斜めスロープ生成関数（階段なし）
 function addRamp(scene, x1, y1, z1, x2, y2, z2, width, color) {
   const dx = x2 - x1;
   const dy = y2 - y1;
   const dz = z2 - z1;
   const horizLen = Math.hypot(dx, dz);
-  const slopeLen = Math.hypot(horizLen, dy) + 0.5; // 端を床に差し込んで隙間を消す
+  const slopeLen = Math.hypot(horizLen, dy) + 0.5;
   const thick = 0.6;
 
   const isX = Math.abs(dx) > Math.abs(dz);
@@ -36,15 +35,11 @@ function addRamp(scene, x1, y1, z1, x2, y2, z2, width, color) {
   const mat = new THREE.MeshLambertMaterial({ color });
   const mesh = new THREE.Mesh(geo, mat);
 
-  // 坂の表面が(x1,y1,z1)〜(x2,y2,z2)のラインとぴったり一致するよう中心を配置
   mesh.position.set((x1 + x2) / 2, (y1 + y2) / 2 - thick / 2, (z1 + z2) / 2);
 
   const angle = Math.atan2(dy, horizLen);
-  if (isX) {
-    mesh.rotation.z = dx > 0 ? angle : -angle;
-  } else {
-    mesh.rotation.x = dz > 0 ? -angle : angle;
-  }
+  if (isX) mesh.rotation.z = dx > 0 ? angle : -angle;
+  else mesh.rotation.x = dz > 0 ? -angle : angle;
 
   scene.add(mesh);
   const edges = new THREE.EdgesGeometry(geo);
@@ -57,16 +52,12 @@ function buildArena(scene) {
   colliders.length = 0;
   ramps.length = 0;
 
-  // ==========================================
-  // 1. 地下1階（B1F: y = -4）と外周壁（36x36）
-  // ==========================================
   addBlock(scene, 0, -4.5, 0, 36, 1, 36, 0x3b4252);
   addBlock(scene, 0, 2.5, -18.5, 38, 15, 1, 0x4c566a);
   addBlock(scene, 0, 2.5,  18.5, 38, 15, 1, 0x4c566a);
   addBlock(scene, -18.5, 2.5, 0, 1, 15, 36, 0x434c5e);
   addBlock(scene,  18.5, 2.5, 0, 1, 15, 36, 0x434c5e);
 
-  // 地下の障害物（全身が隠れる高さ2.4m〜3.0m）
   addBlock(scene, -6, -2.5, -6, 2.5, 3.0, 2.5, 0x5e81ac);
   addBlock(scene,  6, -2.5,  6, 2.5, 3.0, 2.5, 0x5e81ac);
   addBlock(scene, -6, -2.5,  6, 2.5, 3.0, 2.5, 0x5e81ac);
@@ -77,20 +68,13 @@ function buildArena(scene) {
   addBlock(scene, -11, -2.5, -11, 1.5, 3.0, 4.0, 0x5e81ac);
   addBlock(scene,  11, -2.5,  11, 1.5, 3.0, 4.0, 0x5e81ac);
 
-  // ==========================================
-  // 2. 1階（1F: y = 0）の床（東西2か所のスロープ穴と隙間ゼロで接続）
-  // ==========================================
-  addBlock(scene, 0, -0.5, -12, 36, 1, 12, 0x5b8c5a); // 北側(z=-6〜-18)
-  addBlock(scene, 0, -0.5,  12, 36, 1, 12, 0x5b8c5a); // 南側(z=6〜18)
-  addBlock(scene, 0, -0.5,   0, 24, 1, 12, 0x5b8c5a); // 中央(x=-12〜12)
-  // 開口部：西側(x=-12〜-18, z=-6〜6) / 東側(x=12〜18, z=-6〜6) → 幅6.0m・長さ12.0m
+  addBlock(scene, 0, -0.5, -12, 36, 1, 12, 0x5b8c5a);
+  addBlock(scene, 0, -0.5,  12, 36, 1, 12, 0x5b8c5a);
+  addBlock(scene, 0, -0.5,   0, 24, 1, 12, 0x5b8c5a);
 
-  // 地下(-4) → 1階(0) スロープ①：西側（z=6.2 → z=-6.2、幅6.0で完全に隙間なし）
   addRamp(scene, -15, -4, 6.2, -15, 0, -6.2, 6.0, 0xe07a5f);
-  // 地下(-4) → 1階(0) スロープ②：東側（z=-6.2 → z=6.2、幅6.0で完全に隙間なし）
   addRamp(scene, 15, -4, -6.2, 15, 0, 6.2, 6.0, 0xe07a5f);
 
-  // 1階の障害物（全身が隠れる高さ2.2m〜2.8m）
   addBlock(scene, -6, 1.2, -11, 2.5, 2.4, 2.5, 0xa3be8c);
   addBlock(scene,  6, 1.2,  11, 2.5, 2.4, 2.5, 0xa3be8c);
   addBlock(scene, -6, 1.2,  11, 2.5, 2.4, 2.5, 0xa3be8c);
@@ -101,20 +85,13 @@ function buildArena(scene) {
   addBlock(scene,  7, 1.1,   0, 1.4, 2.2, 4.5, 0xb48ead);
   addBlock(scene,  0, 1.4,   0, 2.4, 2.8, 2.4, 0x8fbcbb);
 
-  // ==========================================
-  // 3. 2階（2F・屋上: y = 4）の床（南北2か所のスロープ穴と隙間ゼロで接続）
-  // ==========================================
-  addBlock(scene, -12, 3.5, 0, 12, 1, 36, 0x8fbcbb);  // 西側(x=-6〜-18)
-  addBlock(scene,  12, 3.5, 0, 12, 1, 36, 0x8fbcbb);  // 東側(x=6〜18)
-  addBlock(scene,   0, 3.5, 0, 12, 1, 24, 0x8fbcbb);  // 中央(z=-12〜12)
-  // 開口部：北側(x=-6〜6, z=-12〜-18) / 南側(x=-6〜6, z=12〜18) → 幅6.0m・長さ12.0m
+  addBlock(scene, -12, 3.5, 0, 12, 1, 36, 0x8fbcbb);
+  addBlock(scene,  12, 3.5, 0, 12, 1, 36, 0x8fbcbb);
+  addBlock(scene,   0, 3.5, 0, 12, 1, 24, 0x8fbcbb);
 
-  // 1階(0) → 2階(4) スロープ①：北側（x=-6.2 → x=6.2、幅6.0で完全に隙間なし）
   addRamp(scene, -6.2, 0, -15, 6.2, 4, -15, 6.0, 0xf2cc8f);
-  // 1階(0) → 2階(4) スロープ②：南側（x=6.2 → x=-6.2、幅6.0で完全に隙間なし）
   addRamp(scene, 6.2, 0, 15, -6.2, 4, 15, 6.0, 0xf2cc8f);
 
-  // 2階の障害物（全身が隠れる高さ2.2m〜2.5m）
   addBlock(scene, -5, 5.1, -4, 1.2, 2.2, 6.0, 0x5e81ac);
   addBlock(scene,  5, 5.1,  4, 1.2, 2.2, 6.0, 0x5e81ac);
   addBlock(scene, -11, 5.2, -10, 3.2, 2.4, 2.0, 0x81a1c1);
