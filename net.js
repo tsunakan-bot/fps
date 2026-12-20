@@ -19,7 +19,7 @@ function createRoom() {
   peer = new Peer("voxelfps-" + roomNum);
   peer.on("open", (id) => {
     myPeerId = id; isOnline = true; matchStarted = false;
-    roomPlayers[myPeerId] = { name: player.name, ready: false, score: 0, colorIdx: 0 };
+    roomPlayers[myPeerId] = { name: player.name, ready: false, score: 0, colorIdx: player.colorIdx, weaponIdx: player.weaponIdx };
     enterWaitingRoom(roomNum);
   });
   peer.on("connection", (c) => {
@@ -30,7 +30,7 @@ function createRoom() {
       clientConns[c.peer] = c;
       const used = Object.values(roomPlayers).map(p => p.colorIdx);
       let col = 0; while (used.includes(col)) col++;
-      roomPlayers[c.peer] = { name: "PLAYER", ready: false, score: 0, colorIdx: col };
+      roomPlayers[c.peer] = { name: "PLAYER", ready: false, score: 0, colorIdx: col, weaponIdx: 0 };
       broadcastState();
     });
     c.on("data", (data) => handleHostData(c.peer, data));
@@ -59,7 +59,7 @@ function joinRoom() {
     hostConn.on("open", () => {
       isOnline = true; matchStarted = false;
       enterWaitingRoom(code);
-      sendNet({ type: "hello", name: player.name });
+      sendNet({ type: "profile", name: player.name, colorIdx: player.colorIdx, weaponIdx: player.weaponIdx });
     });
     hostConn.on("data", (data) => handleClientData(data));
     hostConn.on("close", () => { showBanner("ホストとの接続が切れました"); leaveRoom(); });
@@ -68,8 +68,12 @@ function joinRoom() {
 }
 
 function handleHostData(fromId, data) {
-  if (data.type === "hello") {
-    if (roomPlayers[fromId]) roomPlayers[fromId].name = data.name || "PLAYER";
+  if (data.type === "profile") {
+    if (roomPlayers[fromId]) {
+      roomPlayers[fromId].name = data.name || "PLAYER";
+      roomPlayers[fromId].colorIdx = data.colorIdx ?? 1;
+      roomPlayers[fromId].weaponIdx = data.weaponIdx ?? 0;
+    }
     broadcastState();
   } else if (data.type === "ready") {
     if (roomPlayers[fromId]) roomPlayers[fromId].ready = data.val;
