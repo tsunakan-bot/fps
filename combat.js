@@ -43,7 +43,7 @@ function shoot() {
 
 function doJump() {
   if (player.onGround) {
-    player.vel.y = 0.24;
+    player.vel.y = StageManager.getCurrent()?.jumpPower || 0.24;
     player.onGround = false;
   }
 }
