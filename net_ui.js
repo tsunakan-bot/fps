@@ -1,14 +1,26 @@
 const WEAPON_LABELS = ["⚖️標準", "⚡連射", "🎯狙撃"];
 const COLOR_HEX = ["#e74c3c", "#3498db", "#2ecc71", "#9b59b6"];
 
+function voteStage(stageIdx) {
+  const me = roomPlayers[myPeerId];
+  if (me) me.vote = (me.vote === stageIdx) ? null : stageIdx;
+  if (isHost) {
+    broadcastState();
+  } else {
+    updateWaitingUI();
+    sendNet({ type: "vote", stageIdx: me ? me.vote : stageIdx });
+  }
+}
+
 function enterWaitingRoom(roomNum) {
   document.getElementById("winner-overlay").style.display = "none";
+  document.getElementById("roulette-overlay").style.display = "none";
   document.getElementById("lobby").style.display = "flex";
   document.getElementById("lobby-setup").style.display = "none";
   document.getElementById("lobby-wait").style.display = "block";
   document.getElementById("wait-name-input").value = player.name === "PLAYER" ? "" : player.name;
   document.getElementById("chat-log").innerHTML = "";
-  appendChat("システム", `部屋ID「${roomNum}」に入室（10キル先取）`, "#2ecc71");
+  appendChat("システム", `部屋ID「${roomNum}」に入室（投票でステージ決定！）`, "#2ecc71");
   syncMyProfile();
 }
 
@@ -81,6 +93,22 @@ function escapeHtml(str) {
 }
 
 function updateWaitingUI() {
+  const voteBox = document.getElementById("vote-stage-btns");
+  if (voteBox) {
+    const myVote = roomPlayers[myPeerId]?.vote ?? null;
+    voteBox.innerHTML = "";
+    StageManager.stages.forEach((st, idx) => {
+      const count = Object.values(roomPlayers).filter(p => p.vote === idx).length;
+      const btn = document.createElement("button");
+      btn.className = "btn";
+      const isVoted = (myVote === idx);
+      btn.style.cssText = `padding:5px 2px; font-size:11px; background:${isVoted ? "#e67e22" : "#2c3e50"}; border:${isVoted ? "1px solid #fff" : "none"};`;
+      btn.textContent = `${st.name} (${count}票)`;
+      btn.onclick = () => voteStage(idx);
+      voteBox.appendChild(btn);
+    });
+  }
+
   const list = document.getElementById("wait-player-list");
   if (!list) return;
   const entries = Object.entries(roomPlayers);
@@ -114,21 +142,91 @@ function toggleReady() {
   else { updateWaitingUI(); sendNet({ type: "ready", val: nextVal }); }
 }
 
+function decideVotedStage() {
+  const numStages = StageManager.stages.length;
+  const counts = new Array(numStages).fill(0);
+  Object.values(roomPlayers).forEach(p => {
+    if (p.vote !== null && p.vote >= 0 && p.vote < numStages) counts[p.vote]++;
+  });
+  const maxVotes = Math.max(...counts);
+  const topCandidates = [];
+  counts.forEach((c, idx) => { if (c === maxVotes) topCandidates.push(idx); });
+  const chosenIdx = topCandidates[Math.floor(Math.random() * topCandidates.length)];
+  return { stageIdx: chosenIdx, wasTie: topCandidates.length > 1 };
+}
+
 function checkAllReady() {
   if (!isHost || matchStarted) return;
   const list = Object.values(roomPlayers);
   if (list.length >= 2 && list.every(p => p.ready)) {
-    broadcast({ type: "start" });
-    startOnlineMatch();
+    const { stageIdx, wasTie } = decideVotedStage();
+    broadcast({ type: "start", stageIdx, wasTie });
+    startOnlineMatch(stageIdx, wasTie);
   }
 }
 
-function startOnlineMatch() {
-  matchStarted = true;
-  document.getElementById("winner-overlay").style.display = "none";
+function playRouletteAnimation(finalStageIdx, onComplete) {
+  const overlay = document.getElementById("roulette-overlay");
+  const slot = document.getElementById("roulette-slot");
+  const sub = document.getElementById("roulette-sub");
+  const icon = document.getElementById("roulette-icon");
+  const note = document.getElementById("roulette-note");
+
   document.getElementById("lobby").style.display = "none";
-  resetMatch();
-  showBanner("全員準備完了！10キル先取バトル開始！！");
+  overlay.style.display = "flex";
+  icon.textContent = "🎲";
+  sub.textContent = "同票のためランダム抽選中...";
+  sub.style.color = "#f39c12";
+  slot.style.borderColor = "#f1c40f";
+  slot.style.color = "#fff";
+  note.textContent = "ステージを選んでいます...";
+
+  const totalStages = StageManager.stages.length;
+  let step = 0;
+  const maxSteps = 14;
+
+  function tick() {
+    if (step < maxSteps) {
+      const showIdx = (finalStageIdx + (maxSteps - step)) % totalStages;
+      slot.textContent = StageManager.stages[showIdx]?.name || "";
+      const waitMs = 70 + step * 18;
+      step++;
+      setTimeout(tick, waitMs);
+    } else {
+      const finalName = StageManager.stages[finalStageIdx]?.name || "";
+      icon.textContent = "🎉";
+      sub.textContent = "抽選結果が決定しました！";
+      sub.style.color = "#2ecc71";
+      slot.textContent = `✨ ${finalName} ✨`;
+      slot.style.borderColor = "#2ecc71";
+      slot.style.color = "#f1c40f";
+      note.textContent = "バトルスタート！！";
+      setTimeout(() => {
+        overlay.style.display = "none";
+        onComplete();
+      }, 950);
+    }
+  }
+  tick();
+}
+
+function startOnlineMatch(stageIdx = 0, wasTie = false) {
+  const launchBattle = () => {
+    matchStarted = true;
+    StageManager.load(scene, stageIdx);
+    document.getElementById("winner-overlay").style.display = "none";
+    document.getElementById("lobby").style.display = "none";
+    resetMatch();
+    const stName = StageManager.getCurrent()?.name || "";
+    const prefix = wasTie ? "🎲 抽選決定！→ " : "🗳️ 投票決定！→ ";
+    showBanner(`${prefix}【${stName}】10キル先取`);
+  };
+
+  if (wasTie) {
+    playRouletteAnimation(stageIdx, launchBattle);
+  } else {
+    launchBattle();
+  }
 }
 
 function cleanupNet() {
@@ -143,6 +241,7 @@ function cleanupNet() {
 function leaveRoom() {
   cleanupNet();
   isOnline = false; isHost = false; matchStarted = false;
+  document.getElementById("roulette-overlay").style.display = "none";
   document.getElementById("winner-overlay").style.display = "none";
   document.getElementById("lobby-wait").style.display = "none";
   document.getElementById("lobby-setup").style.display = "block";
