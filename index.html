@@ -1,90 +1,121 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>VOXEL 3D FPS - リアルタイム対戦</title>
-  <link rel="stylesheet" href="style.css">
-</head>
-<body>
+* { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #000; font-family: sans-serif; touch-action: none; }
+#game-wrap { position: relative; width: 100vw; height: 100dvh; overflow: hidden; }
+canvas { display: block; width: 100%; height: 100%; }
 
-<div id="game-wrap">
-  <canvas id="c"></canvas>
-  <div id="crosshair">+</div>
+#crosshair {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  color: rgba(255, 255, 255, 0.85); font-size: 24px; font-weight: bold;
+  pointer-events: none; text-shadow: 0 0 3px #000; z-index: 5;
+}
 
-  <div id="hud">
-    <div class="hud-box">
-      <span id="hp-text">HP: 100</span>
-      <div class="hp-bar"><div id="hp-fill"></div></div>
-    </div>
-    <div class="hud-box" style="text-align:center;">
-      <div id="score-text">YOU 0 - 0 ENEMY</div>
-      <div id="floor-text" style="font-size:10px; color:#aef;">現在: 1F</div>
-    </div>
-    <button id="btn-lobby" onclick="openLobby()">通信/メニュー</button>
-  </div>
+#enemy-tag {
+  position: absolute; top: 0; left: 0; transform: translate(-50%, -100%);
+  background: rgba(0, 0, 0, 0.65); color: #fff; border: 1px solid rgba(255,255,255,0.4);
+  padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold;
+  pointer-events: none; display: none; z-index: 7; white-space: nowrap;
+}
 
-  <div id="banner"></div>
+#hud {
+  position: absolute; top: 8px; left: 8px; right: 8px;
+  display: flex; justify-content: space-between; align-items: center; gap: 6px;
+  z-index: 10; pointer-events: none;
+}
+.hud-box {
+  background: rgba(0, 0, 0, 0.65); color: #fff; border: 1px solid rgba(255,255,255,0.3);
+  border-radius: 6px; padding: 5px 8px; font-size: 12px; font-weight: bold;
+}
+.hearts-row { font-size: 11px; letter-spacing: -1px; line-height: 1.2; }
+#btn-lobby {
+  pointer-events: auto; background: rgba(20, 30, 50, 0.85); color: #fff;
+  border: 1px solid #fff; border-radius: 6px; padding: 7px 10px; font-size: 11px; font-weight: bold;
+}
 
-  <div id="touch-layer">
-    <div id="left-zone">
-      <div id="stick-base"><div id="stick-knob"></div></div>
-    </div>
-    <div id="right-zone"></div>
-  </div>
+#banner {
+  position: absolute; top: 62px; left: 50%; transform: translateX(-50%);
+  background: rgba(200, 30, 30, 0.85); color: #fff; padding: 6px 14px;
+  border-radius: 20px; font-size: 13px; font-weight: bold; display: none; z-index: 12;
+}
 
-  <div id="action-btns">
-    <button id="btn-jump">JUMP</button>
-    <button id="btn-fire">FIRE</button>
-  </div>
+#touch-layer { position: absolute; inset: 0; display: flex; z-index: 6; }
+#left-zone { width: 48%; height: 100%; position: relative; }
+#right-zone { width: 52%; height: 100%; }
+#stick-base {
+  position: absolute; width: 96px; height: 96px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.1);
+  display: none; transform: translate(-50%, -50%); pointer-events: none;
+}
+#stick-knob {
+  position: absolute; top: 50%; left: 50%; width: 40px; height: 40px;
+  border-radius: 50%; background: rgba(255,255,255,0.6); transform: translate(-50%, -50%);
+}
 
-  <div id="lobby">
-    <div class="lobby-card">
-      <h1>🧱 VOXEL 3D FPS</h1>
-      <p class="sub">地下・1F・2F 立体アリーナ対戦</p>
+#action-btns {
+  position: absolute; right: 18px; bottom: 24px;
+  display: flex; flex-direction: column; gap: 14px; z-index: 8;
+}
+#action-btns button {
+  width: 68px; height: 68px; border-radius: 50%; border: 2px solid #fff;
+  color: #fff; font-weight: bold; font-size: 13px; box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+}
+#btn-jump { background: rgba(41, 128, 185, 0.8); }
+#btn-fire { background: rgba(231, 76, 60, 0.85); width: 76px; height: 76px; font-size: 15px; }
+#action-btns button:active { transform: scale(0.92); }
 
-      <div class="section">
-        <div class="sec-title">📡 友達とリアルタイム対戦（1vs1）</div>
-        <button class="btn primary" onclick="createRoom()">部屋を作る（ID発行）</button>
-        <div id="room-display" class="room-code"></div>
+#lobby {
+  position: absolute; inset: 0; background: rgba(8, 12, 22, 0.94);
+  display: flex; align-items: center; justify-content: center; padding: 12px; z-index: 30;
+}
+.lobby-card {
+  width: 100%; max-width: 360px; background: #141c2b; border: 2px solid #4aa3df;
+  border-radius: 12px; padding: 14px; color: #fff; text-align: center;
+}
+.lobby-card h1 { font-size: 19px; color: #f1c40f; margin-bottom: 2px; }
+.sub { font-size: 11px; color: #aaa; margin-bottom: 8px; }
+.section { background: #0d131f; border: 1px solid #2c3e50; border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+.sec-title { font-size: 12px; font-weight: bold; margin-bottom: 6px; color: #5dade2; }
+.name-input {
+  width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #5dade2;
+  background: #000; color: #fff; font-size: 14px; text-align: center; user-select: text; -webkit-user-select: text;
+}
+.btn {
+  width: 100%; padding: 9px; border: none; border-radius: 6px;
+  font-size: 13px; font-weight: bold; color: #fff; background: #2980b9; cursor: pointer;
+}
+.btn.primary { background: #27ae60; }
+.btn.solo { background: #8e44ad; }
+.room-code { font-size: 20px; font-weight: bold; color: #f1c40f; margin: 6px 0; letter-spacing: 3px; }
+.join-row { display: flex; gap: 6px; margin-top: 6px; }
+.join-row input {
+  width: 45%; padding: 8px; border-radius: 6px; border: 1px solid #555;
+  background: #000; color: #fff; font-size: 15px; text-align: center; letter-spacing: 2px;
+  user-select: text; -webkit-user-select: text;
+}
+.status { font-size: 11px; color: #bbb; margin-top: 6px; }
+.hint { font-size: 11px; color: #888; }
 
-        <div class="join-row">
-          <input id="join-id" type="tel" maxlength="4" placeholder="4桁ID">
-          <button class="btn" onclick="joinRoom()">参加する</button>
-        </div>
-        <div id="net-status" class="status">未接続（通信待機中）</div>
-      </div>
+.wait-name-edit { display: flex; gap: 6px; margin-bottom: 8px; }
+.wait-row {
+  display: flex; justify-content: space-between; align-items: center;
+  background: #162033; border: 1px solid #34495e; border-radius: 6px;
+  padding: 6px 10px; margin-bottom: 5px; font-size: 13px;
+}
+.badge { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+.badge.wait { background: #555; color: #ddd; }
+.badge.ok { background: #27ae60; color: #fff; }
 
-      <div class="section">
-        <button class="btn solo" onclick="startSolo()">🎯 1人で練習する（的撃ち）</button>
-      </div>
-      <p class="hint">左半分ドラッグ: 移動 / 右半分ドラッグ: 視点</p>
-    </div>
-  </div>
-</div>
+.chat-box {
+  height: 82px; background: #070b12; border: 1px solid #2c3e50; border-radius: 6px;
+  padding: 6px 8px; margin-top: 8px; overflow-y: auto; text-align: left; font-size: 12px;
+  display: flex; flex-direction: column; gap: 4px; user-select: text; -webkit-user-select: text;
+}
+.chat-msg { line-height: 1.3; word-break: break-all; }
+.chat-input-row { display: flex; gap: 6px; margin-top: 5px; }
+.chat-input-row input {
+  flex: 1; padding: 6px 8px; border-radius: 6px; border: 1px solid #555;
+  background: #000; color: #fff; font-size: 12px; user-select: text; -webkit-user-select: text;
+}
 
-<script>
-  function loadScript(src) {
-    return new Promise((resolve, reject) => {
-      const s = document.createElement("script");
-      s.src = src;
-      s.onload = resolve;
-      s.onerror = reject;
-      document.body.appendChild(s);
-    });
-  }
-
-  (async () => {
-    const h = "https://";
-    const cdn1 = h + "cdnjs.cloudflare." + "com/ajax/libs/three.js/r128/three.min.js";
-    const cdn2 = h + "unpkg." + "com/peerjs@1.5.4/dist/peerjs.min.js";
-    await loadScript(cdn1);
-    await loadScript(cdn2);
-    await loadScript("stage.js");
-    await loadScript("net.js");
-    await loadScript("main.js");
-    await loadScript("pc.js");
-  })();
-</script>
-</body>
-</html>
+@media (hover: hover) and (pointer: fine) {
+  #action-btns { display: none; }
+}
