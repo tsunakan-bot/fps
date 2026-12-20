@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>VOXEL 3D FPS - リアルタイム対戦</title>
+  <title>VOXEL 3D FPS - 最大4人対戦</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -11,16 +11,16 @@
 <div id="game-wrap">
   <canvas id="c"></canvas>
   <div id="crosshair">+</div>
-  <div id="enemy-tag">ENEMY</div>
+  <div id="enemy-tags-layer"></div>
 
-  <!-- 上部HUD（マイクラ風ハート＆スコア） -->
+  <!-- 上部HUD -->
   <div id="hud">
     <div class="hud-box">
       <div id="my-name-hud" style="font-size:11px; color:#f1c40f; margin-bottom:2px;">PLAYER</div>
       <div id="hearts-box" class="hearts-row">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️</div>
     </div>
-    <div class="hud-box" style="text-align:center;">
-      <div id="score-text">YOU 0 - 0 ENEMY</div>
+    <div class="hud-box" style="text-align:center; max-width:45%;">
+      <div id="score-text" style="font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">SCORE: 0</div>
       <div id="floor-text" style="font-size:10px; color:#aef;">現在: 1F</div>
     </div>
     <button id="btn-lobby" onclick="openLobby()">通信/メニュー</button>
@@ -40,11 +40,22 @@
     <button id="btn-fire">FIRE</button>
   </div>
 
+  <!-- ★ 10キル先取 優勝画面 ★ -->
+  <div id="winner-overlay" style="display:none; position:absolute; inset:0; background:rgba(5,10,20,0.92); align-items:center; justify-content:center; padding:16px; z-index:40;">
+    <div class="lobby-card" style="border-color:#f1c40f;">
+      <div style="font-size:44px; margin-bottom:4px;">🏆</div>
+      <h1 id="winner-name" style="font-size:22px; color:#f1c40f; margin-bottom:6px;">PLAYER 優勝！</h1>
+      <p style="font-size:12px; color:#ccc; margin-bottom:12px;">10キル先取達成！最終スコア</p>
+      <div id="winner-scores" class="section" style="text-align:left; font-size:13px;"></div>
+      <button class="btn primary" style="font-size:15px;" onclick="closeWinnerToLobby()">待機ルームへ戻る</button>
+    </div>
+  </div>
+
   <!-- ロビー＆対戦待機ルーム画面 -->
   <div id="lobby">
     <div class="lobby-card">
       <h1>🧱 VOXEL 3D FPS</h1>
-      <p class="sub">地下・1F・2F 立体アリーナ対戦</p>
+      <p class="sub">最大4人 立体アリーナ乱戦（10キル先取）</p>
 
       <!-- ① 接続前のロビー表示 -->
       <div id="lobby-setup">
@@ -54,7 +65,7 @@
         </div>
 
         <div class="section">
-          <div class="sec-title">📡 友達とリアルタイム対戦（1vs1）</div>
+          <div class="sec-title">📡 友達とリアルタイム対戦（最大4人）</div>
           <button class="btn primary" onclick="createRoom()">部屋を作る（ID発行）</button>
           <div id="room-display" class="room-code"></div>
 
@@ -70,32 +81,25 @@
         </div>
       </div>
 
-      <!-- ② マッチング後の待機場所（名前変更・チャット・全員スタート） -->
+      <!-- ② マッチング後の待機場所 -->
       <div id="lobby-wait" style="display:none;">
         <div class="section" style="padding:10px;">
-          <div class="sec-title">⚔️ 対戦待機ルーム</div>
+          <div class="sec-title" id="wait-room-title">⚔️ 対戦待機ルーム（1/4人）</div>
 
           <div class="wait-name-edit">
             <input id="wait-name-input" type="text" maxlength="10" placeholder="名前を変更" class="name-input" style="padding:6px; font-size:13px;">
             <button class="btn" style="width:auto; padding:6px 10px; font-size:12px;" onclick="updateNameInWait()">変更</button>
           </div>
 
-          <div class="wait-row">
-            <span id="wait-my-name" style="font-weight:bold; color:#f1c40f;">PLAYER</span>
-            <span id="wait-my-status" class="badge wait">準備中…</span>
-          </div>
-          <div class="wait-row">
-            <span id="wait-enemy-name" style="font-weight:bold; color:#5dade2;">相手を待機中…</span>
-            <span id="wait-enemy-status" class="badge wait">準備中…</span>
-          </div>
+          <div id="wait-player-list" style="max-height:125px; overflow-y:auto;"></div>
 
-          <div id="chat-log" class="chat-box"></div>
+          <div id="chat-log" class="chat-box" style="height:68px;"></div>
           <div class="chat-input-row">
             <input id="chat-input" type="text" maxlength="40" placeholder="メッセージを送る..." onkeydown="if(event.key==='Enter') sendChat()">
             <button class="btn" style="width:auto; padding:6px 12px; font-size:12px;" onclick="sendChat()">送信</button>
           </div>
 
-          <button id="btn-ready" class="btn primary" style="margin-top:10px; font-size:15px;" onclick="toggleReady()">スタート（準備完了）</button>
+          <button id="btn-ready" class="btn primary" style="margin-top:8px; font-size:14px;" onclick="toggleReady()">スタート（準備完了）</button>
           <button class="btn" style="margin-top:6px; background:#555; font-size:11px; padding:6px;" onclick="leaveRoom()">部屋を出る</button>
         </div>
       </div>
