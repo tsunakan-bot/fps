@@ -15,7 +15,13 @@ scene.add(dirLight);
 
 buildArena(scene);
 
+const NAME_SAVE_KEY = "voxelfps_player_name_v1";
+const savedName = localStorage.getItem(NAME_SAVE_KEY) || "PLAYER";
+document.getElementById("player-name-input").value = savedName === "PLAYER" ? "" : savedName;
+
 const player = {
+  name: savedName,
+  enemyName: "ENEMY",
   pos: new THREE.Vector3(-10, 0.5, -12),
   vel: new THREE.Vector3(0, 0, 0),
   yaw: 0, pitch: 0,
@@ -23,6 +29,13 @@ const player = {
   onGround: false,
   hp: 100, myScore: 0, enemyScore: 0
 };
+
+function savePlayerName() {
+  const raw = document.getElementById("player-name-input").value.trim();
+  player.name = raw || "PLAYER";
+  localStorage.setItem(NAME_SAVE_KEY, player.name);
+  updateHUD();
+}
 
 const enemyGroup = new THREE.Group();
 const eBody = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.1, 0.5), new THREE.MeshLambertMaterial({ color: 0xe74c3c }));
@@ -58,28 +71,29 @@ function updateEnemyAvatar(x, y, z, yaw) {
   enemyGroup.rotation.y = yaw + Math.PI;
 }
 
-const bullets = [];
-function spawnBullet(origin, dir, isMine) {
-  const b = new THREE.Mesh(
-    new THREE.SphereGeometry(0.14, 6, 6),
-    new THREE.MeshBasicMaterial({ color: isMine ? 0x00ffcc : 0xff5555 })
-  );
-  b.position.copy(origin);
-  scene.add(b);
-  bullets.push({ mesh: b, vel: dir.clone().multiplyScalar(0.95), isMine, life: 70 });
-}
-
-function shoot() {
-  const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, "YXZ"));
-  const origin = player.pos.clone().add(new THREE.Vector3(0, 1.45, 0)).add(dir.clone().multiplyScalar(0.6));
-  spawnBullet(origin, dir, true);
-  sendNet({ type: "shoot", x: origin.x, y: origin.y, z: origin.z, dx: dir.x, dy: dir.y, dz: dir.z });
+function updateEnemyTagScreenPos() {
+  const tag = document.getElementById("enemy-tag");
+  if (!isOnline || !matchStarted || !enemyGroup.visible) {
+    tag.style.display = "none";
+    return;
+  }
+  const headPos = enemyGroup.position.clone().add(new THREE.Vector3(0, 2.05, 0));
+  headPos.project(camera);
+  if (headPos.z > 1) {
+    tag.style.display = "none";
+    return;
+  }
+  const sx = (headPos.x * 0.5 + 0.5) * window.innerWidth;
+  const sy = (-headPos.y * 0.5 + 0.5) * window.innerHeight;
+  tag.style.display = "block";
+  tag.style.left = sx + "px";
+  tag.style.top = sy + "px";
 }
 
 function takeDamage(dmg) {
   player.hp = Math.max(0, player.hp - dmg);
   updateHUD();
-  showBanner(`被弾！ -${dmg} HP`);
+  showBanner(`被弾！ ハート -${dmg / 10}個`);
   if (player.hp <= 0) {
     player.enemyScore++;
     sendNet({ type: "dead" });
@@ -118,12 +132,15 @@ function resetMatch() {
 }
 
 function startSolo() {
+  savePlayerName();
   isOnline = false;
+  matchStarted = true;
+  player.enemyName = "TARGET";
   enemyGroup.visible = false;
   document.getElementById("lobby").style.display = "none";
   resetMatch();
   spawnSoloTargets();
-  showBanner("1人練習モード：広い3層ステージで的を撃とう！");
+  showBanner(`${player.name} の練習スタート！`);
 }
 
 function openLobby() {
@@ -132,9 +149,14 @@ function openLobby() {
 }
 
 function updateHUD() {
-  document.getElementById("hp-text").textContent = `HP: ${player.hp}`;
-  document.getElementById("hp-fill").style.width = player.hp + "%";
-  document.getElementById("score-text").textContent = `YOU ${player.myScore} - ${player.enemyScore} ENEMY`;
+  document.getElementById("my-name-hud").textContent = player.name;
+  const fullHearts = Math.ceil(player.hp / 10);
+  const emptyHearts = Math.max(0, 10 - fullHearts);
+  document.getElementById("hearts-box").textContent = "❤️".repeat(fullHearts) + "🖤".repeat(emptyHearts);
+
+  const foe = isOnline ? player.enemyName : "TARGET";
+  document.getElementById("score-text").textContent = `${player.name} ${player.myScore} - ${player.enemyScore} ${foe}`;
+
   let fl = "1F";
   if (player.pos.y < -1) fl = "B1F（地下）";
   else if (player.pos.y >= 3.2) fl = "2F（屋上）";
@@ -220,94 +242,3 @@ rightZone.addEventListener("touchend", e => {
     if (t.identifier === rightTouchId) rightTouchId = null;
   }
 });
-
-function doJump() {
-  if (player.onGround) {
-    player.vel.y = 0.24;
-    player.onGround = false;
-  }
-}
-
-document.getElementById("btn-jump").addEventListener("touchstart", e => { e.preventDefault(); doJump(); });
-document.getElementById("btn-jump").addEventListener("click", doJump);
-
-document.getElementById("btn-fire").addEventListener("touchstart", e => { e.preventDefault(); shoot(); });
-document.getElementById("btn-fire").addEventListener("click", shoot);
-
-let netTick = 0;
-function animate() {
-  requestAnimationFrame(animate);
-
-  const pcX = (typeof moveVec !== "undefined") ? moveVec.x : 0;
-  const pcZ = (typeof moveVec !== "undefined") ? moveVec.z : 0;
-  let moveX = touchMoveVec.x + pcX;
-  let moveZ = touchMoveVec.z + pcZ;
-  const len = Math.hypot(moveX, moveZ);
-  if (len > 1) { moveX /= len; moveZ /= len; }
-
-  const speed = 0.14;
-  const sin = Math.sin(player.yaw);
-  const cos = Math.cos(player.yaw);
-  player.vel.x = (moveX * cos + moveZ * sin) * speed;
-  player.vel.z = (-moveX * sin + moveZ * cos) * speed;
-  player.vel.y -= 0.013;
-
-  player.onGround = resolvePlayerCollision(player.pos, player.vel, player.radius, player.height);
-
-  camera.position.set(player.pos.x, player.pos.y + 1.5, player.pos.z);
-  camera.rotation.order = "YXZ";
-  camera.rotation.y = player.yaw;
-  camera.rotation.x = player.pitch;
-
-  netTick++;
-  if (isOnline && netTick % 3 === 0) {
-    sendNet({ type: "pos", x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw });
-  }
-
-  for (let i = bullets.length - 1; i >= 0; i--) {
-    const b = bullets[i];
-    b.mesh.position.add(b.vel);
-    b.life--;
-
-    let hit = checkBulletHitWall(b.mesh.position);
-
-    if (!hit && b.isMine && !isOnline) {
-      for (let j = targets.length - 1; j >= 0; j--) {
-        if (b.mesh.position.distanceTo(targets[j].position) < 0.9) {
-          hit = true;
-          scene.remove(targets[j]);
-          targets.splice(j, 1);
-          addMyScore();
-          showBanner("ターゲット撃破！");
-          if (targets.length === 0) spawnSoloTargets();
-          break;
-        }
-      }
-    }
-
-    if (!hit && b.isMine && isOnline && enemyGroup.visible) {
-      const eCenter = enemyGroup.position.clone().add(new THREE.Vector3(0, 0.9, 0));
-      if (b.mesh.position.distanceTo(eCenter) < 0.75) {
-        hit = true;
-        sendNet({ type: "hit", dmg: 25 });
-        showBanner("HIT! -25");
-      }
-    }
-
-    if (hit || b.life <= 0) {
-      scene.remove(b.mesh);
-      bullets.splice(i, 1);
-    }
-  }
-
-  updateHUD();
-  renderer.render(scene, camera);
-}
-
-window.addEventListener("resize", () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
-
-animate();
