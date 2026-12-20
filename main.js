@@ -19,9 +19,11 @@ const NAME_SAVE_KEY = "voxelfps_player_name_v1";
 const savedName = localStorage.getItem(NAME_SAVE_KEY) || "PLAYER";
 document.getElementById("player-name-input").value = savedName === "PLAYER" ? "" : savedName;
 
+const MAX_AMMO = 8;
 const player = {
   name: savedName, pos: new THREE.Vector3(-10, 0.5, -12), vel: new THREE.Vector3(0, 0, 0),
-  yaw: 0, pitch: 0, radius: 0.42, height: 1.65, onGround: false, hp: 100, soloScore: 0
+  yaw: 0, pitch: 0, radius: 0.42, height: 1.65, onGround: false,
+  hp: 100, ammo: MAX_AMMO, isReloading: false, soloScore: 0
 };
 
 function savePlayerName() {
@@ -115,23 +117,15 @@ function updateAllEnemyTags() {
 
 const targets = [];
 function spawnSoloTargets() {
-  targets.forEach(t => scene.remove(t));
-  targets.length = 0;
+  targets.forEach(t => scene.remove(t)); targets.length = 0;
   const spots = [
-    new THREE.Vector3(-12, -3, 12),
-    new THREE.Vector3(12, -3, -12),
-    new THREE.Vector3(0, -2.5, 8),
-    new THREE.Vector3(-8, 1, 12),
-    new THREE.Vector3(8, 1, -12),
-    new THREE.Vector3(-11, 5, -10),
-    new THREE.Vector3(11, 5, 10),
-    new THREE.Vector3(0, 5, 0)
+    new THREE.Vector3(-12, -3, 12), new THREE.Vector3(12, -3, -12), new THREE.Vector3(0, -2.5, 8),
+    new THREE.Vector3(-8, 1, 12), new THREE.Vector3(8, 1, -12),
+    new THREE.Vector3(-11, 5, -10), new THREE.Vector3(11, 5, 10), new THREE.Vector3(0, 5, 0)
   ];
   spots.forEach(pos => {
     const t = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), new THREE.MeshLambertMaterial({ color: 0xff4757 }));
-    t.position.copy(pos);
-    scene.add(t);
-    targets.push(t);
+    t.position.copy(pos); scene.add(t); targets.push(t);
   });
 }
 
@@ -179,15 +173,14 @@ function closeWinnerToLobby() {
 
 function respawnPlayer() {
   const spawns = [
-    new THREE.Vector3(-12, 0.5, -12),
-    new THREE.Vector3(12, 0.5, 12),
-    new THREE.Vector3(-12, -3.5, 12),
-    new THREE.Vector3(12, -3.5, -12),
-    new THREE.Vector3(-11, 4.5, 10),
-    new THREE.Vector3(11, 4.5, -10)
+    new THREE.Vector3(-12, 0.5, -12), new THREE.Vector3(12, 0.5, 12),
+    new THREE.Vector3(-12, -3.5, 12), new THREE.Vector3(12, -3.5, -12),
+    new THREE.Vector3(-11, 4.5, 10), new THREE.Vector3(11, 4.5, -10)
   ];
   const pick = spawns[Math.floor(Math.random() * spawns.length)];
-  player.pos.copy(pick); player.vel.set(0, 0, 0); player.hp = 100; updateHUD();
+  player.pos.copy(pick); player.vel.set(0, 0, 0);
+  player.hp = 100; player.ammo = MAX_AMMO; player.isReloading = false;
+  updateHUD();
 }
 
 function resetMatch() {
@@ -211,6 +204,16 @@ function updateHUD() {
   document.getElementById("my-name-hud").textContent = player.name;
   const full = Math.ceil(player.hp / 10);
   document.getElementById("hearts-box").textContent = "❤️".repeat(full) + "🖤".repeat(Math.max(0, 10 - full));
+
+  const ammoEl = document.getElementById("ammo-text");
+  if (player.isReloading) {
+    ammoEl.textContent = "🔄 リロード中...";
+    ammoEl.style.color = "#f39c12";
+  } else {
+    ammoEl.textContent = `🔫 ${player.ammo} / ${MAX_AMMO}`;
+    ammoEl.style.color = player.ammo <= 2 ? "#e74c3c" : "#5dade2";
+  }
+
   if (isOnline) {
     document.getElementById("score-text").textContent = Object.values(roomPlayers).sort((a,b)=>b.score-a.score).map(p=>`${p.name}:${p.score}`).join(" / ") || "0";
   } else {
