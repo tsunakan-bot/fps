@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>VOXEL 3D FPS - リアルタイム対戦</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cloudflare.com"></script>
+  <script src="https://unpkg.com"></script>
+</head>
+<body>
+
+<div id="game-wrap">
+  <canvas id="c"></canvas>
+  <div id="crosshair">+</div>
+
+  <div id="hud">
+    <div class="hud-box">
+      <span id="hp-text">HP: 100</span>
+      <div class="hp-bar"><div id="hp-fill"></div></div>
+    </div>
+    <div class="hud-box" style="text-align:center;">
+      <div id="score-text">YOU 0 - 0 ENEMY</div>
+      <div id="floor-text" style="font-size:10px; color:#aef;">現在: 1F</div>
+    </div>
+    <button id="btn-lobby" onclick="openLobby()">通信/メニュー</button>
+  </div>
+
+  <div id="banner"></div>
+
+  <div id="touch-layer">
+    <div id="left-zone">
+      <div id="stick-base"><div id="stick-knob"></div></div>
+    </div>
+    <div id="right-zone"></div>
+  </div>
+
+  <div id="action-btns">
+    <button id="btn-jump">JUMP</button>
+    <button id="btn-fire">FIRE</button>
+  </div>
+
+  <div id="lobby">
+    <div class="lobby-card">
+      <h1>🧱 VOXEL 3D FPS</h1>
+      <p class="sub">地下・1F・2F 立体アリーナ対戦</p>
+
+      <div class="section">
+        <div class="sec-title">📡 友達とリアルタイム対戦（1vs1）</div>
+        <button class="btn primary" onclick="createRoom()">部屋を作る（ID発行）</button>
+        <div id="room-display" class="room-code"></div>
+
+        <div class="join-row">
+          <input id="join-id" type="tel" maxlength="4" placeholder="4桁ID">
+          <button class="btn" onclick="joinRoom()">参加する</button>
+        </div>
+        <div id="net-status" class="status">未接続（通信待機中）</div>
+      </div>
+
+      <div class="section">
+        <button class="btn solo" onclick="startSolo()">🎯 1人で練習する（的撃ち）</button>
+      </div>
+      <p class="hint">左半分ドラッグ: 移動 / 右半分ドラッグ: 視点</p>
+    </div>
+  </div>
+</div>
+
+<script src="stage.js"></script>
+<script src="net.js"></script>
+<script src="main.js"></script>
+<script src="pc.js"></script>
+</body>
+</html>
