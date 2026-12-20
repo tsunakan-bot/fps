@@ -71,12 +71,34 @@ function updateEnemyAvatar(x, y, z, yaw) {
   enemyGroup.rotation.y = yaw + Math.PI;
 }
 
+// 自分の目線から相手まで壁・床が遮っていないか判定する関数
+function hasLineOfSight(fromPos, toPos) {
+  const dist = fromPos.distanceTo(toPos);
+  if (dist > 34) return false; // 霧の奥は非表示
+  const steps = Math.ceil(dist / 0.45);
+  const p = new THREE.Vector3();
+  for (let i = 1; i < steps; i++) {
+    p.lerpVectors(fromPos, toPos, i / steps);
+    if (checkBulletHitWall(p)) return false;
+  }
+  return true;
+}
+
 function updateEnemyTagScreenPos() {
   const tag = document.getElementById("enemy-tag");
   if (!isOnline || !matchStarted || !enemyGroup.visible) {
     tag.style.display = "none";
     return;
   }
+
+  // 相手の胴体〜頭が見えているか視線チェック（壁裏なら隠す）
+  const eyePos = camera.position.clone();
+  const enemyChest = enemyGroup.position.clone().add(new THREE.Vector3(0, 1.25, 0));
+  if (!hasLineOfSight(eyePos, enemyChest)) {
+    tag.style.display = "none";
+    return;
+  }
+
   const headPos = enemyGroup.position.clone().add(new THREE.Vector3(0, 2.05, 0));
   headPos.project(camera);
   if (headPos.z > 1) {
