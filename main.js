@@ -29,7 +29,7 @@ const player = {
 };
 
 function applyWeaponStats() {
-  const w = WEAPONS[player.weaponIdx] || WEAPONS[0];
+  const w = WEAPONS.at(player.weaponIdx) || WEAPONS.at(0);
   player.maxAmmo = w.maxAmmo;
   player.ammo = w.maxAmmo;
   player.isReloading = false;
@@ -47,7 +47,7 @@ const AVATAR_COLORS = [0xe74c3c, 0x3498db, 0x2ecc71, 0x9b59b6];
 const enemyAvatars = {};
 
 function getOrCreateEnemy(id, info) {
-  const color = AVATAR_COLORS[(info?.colorIdx ?? 1) % AVATAR_COLORS.length];
+  const color = AVATAR_COLORS.at((info?.colorIdx ?? 1) % AVATAR_COLORS.length);
   if (enemyAvatars[id]) {
     if (info && info.name) enemyAvatars[id].tagEl.textContent = info.name;
     enemyAvatars[id].bodyMat.color.setHex(color);
@@ -127,10 +127,10 @@ function updateAllEnemyTags() {
   }
 }
 
-const targets = [];
+const targets = new Array();
 function spawnSoloTargets() {
   targets.forEach(t => scene.remove(t)); targets.length = 0;
-  const spots = StageManager.getCurrent()?.targets || [];
+  const spots = StageManager.getCurrent()?.targets || new Array();
   spots.forEach(pos => {
     const t = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), new THREE.MeshLambertMaterial({ color: 0xff4757 }));
     t.position.copy(pos); scene.add(t); targets.push(t);
@@ -172,6 +172,7 @@ function showWinnerScreen(winnerName, playersSnapshot) {
 function closeWinnerToLobby() {
   document.getElementById("winner-overlay").style.display = "none";
   if (isOnline) {
+    setMyBattleState(false);
     document.getElementById("lobby").style.display = "flex";
     document.getElementById("lobby-setup").style.display = "none";
     document.getElementById("lobby-wait").style.display = "block";
@@ -181,7 +182,7 @@ function closeWinnerToLobby() {
 
 function respawnPlayer() {
   const spawns = StageManager.getCurrent()?.spawns || [new THREE.Vector3(0, 1, 0)];
-  const pick = spawns[Math.floor(Math.random() * spawns.length)];
+  const pick = spawns.at(Math.floor(Math.random() * spawns.length));
   player.pos.copy(pick); player.vel.set(0, 0, 0); player.hp = 100;
   applyWeaponStats();
 }
@@ -202,6 +203,12 @@ function startSolo(stageIdx = 0) {
 
 function openLobby() {
   if (document.pointerLockElement) document.exitPointerLock();
+  if (isOnline) {
+    setMyBattleState(false);
+    document.getElementById("lobby-setup").style.display = "none";
+    document.getElementById("lobby-wait").style.display = "block";
+    updateWaitingUI();
+  }
   document.getElementById("lobby").style.display = "flex";
 }
 
@@ -210,7 +217,7 @@ function updateHUD() {
   const full = Math.ceil(player.hp / 10);
   document.getElementById("hearts-box").textContent = "❤️".repeat(full) + "🖤".repeat(Math.max(0, 10 - full));
 
-  const w = WEAPONS[player.weaponIdx] || WEAPONS[0];
+  const w = WEAPONS.at(player.weaponIdx) || WEAPONS.at(0);
   const ammoEl = document.getElementById("ammo-text");
   if (player.isReloading) {
     ammoEl.textContent = "🔄 リロード中...";
