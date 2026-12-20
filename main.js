@@ -71,33 +71,34 @@ function updateEnemyAvatar(x, y, z, yaw) {
   enemyGroup.rotation.y = yaw + Math.PI;
 }
 
-// 半径9m以内は非表示、9m〜12mのドーナツ範囲（かつ下方向なし）だけ表示
-function updateEnemyTagScreenPos() {
-  const tag = document.getElementById("enemy-tag");
-  if (!isOnline || !matchStarted || !enemyGroup.visible) {
-    tag.style.display = "none";
-    return;
-  }
+// Three.js公式Raycasterを使った厳密な視線（壁裏）チェック
+const sightRay = new THREE.Raycaster();
+function canSeeEnemy() {
+  if (!isOnline || !matchStarted || !enemyGroup.visible) return false;
 
-  // 下方向カット：相手が自分の足元より1.0m以上下にいる場合は非表示
-  const dy = enemyGroup.position.y - player.pos.y;
-  if (dy < -1.0 || dy > 8.0) {
-    tag.style.display = "none";
-    return;
-  }
+  const eyePos = camera.position.clone();
+  const targetPoint = enemyGroup.position.clone().add(new THREE.Vector3(0, 1.35, 0));
+  const toTarget = targetPoint.clone().sub(eyePos);
+  const dist = toTarget.length();
+  if (dist > 35 || dist < 0.1) return false;
 
-  // 水平距離（X・Z）：9m以内は非表示、12mより遠くも非表示（9m〜12mのみ表示）
-  const horizDist = Math.hypot(enemyGroup.position.x - player.pos.x, enemyGroup.position.z - player.pos.z);
-  if (horizDist <= 9.0 || horizDist > 12.0) {
-    tag.style.display = "none";
-    return;
-  }
-
-  // カメラの前方にいるかチェック
-  const toEnemy = enemyGroup.position.clone().sub(camera.position).normalize();
+  // カメラの前方に相手がいるかチェック（真後ろなら即非表示）
   const camDir = new THREE.Vector3();
   camera.getWorldDirection(camDir);
-  if (camDir.dot(toEnemy) <= 0.1) {
+  if (camDir.dot(toTarget.clone().normalize()) <= 0.15) return false;
+
+  // ステージ上の全ブロックメッシュに対して光線を飛ばし、手前に壁があれば非表示
+  sightRay.set(eyePos, toTarget.clone().normalize());
+  sightRay.far = dist - 0.3;
+
+  const wallMeshes = scene.children.filter(obj => obj.isMesh && !targets.includes(obj));
+  const hits = sightRay.intersectObjects(wallMeshes, false);
+  return hits.length === 0;
+}
+
+function updateEnemyTagScreenPos() {
+  const tag = document.getElementById("enemy-tag");
+  if (!canSeeEnemy()) {
     tag.style.display = "none";
     return;
   }
