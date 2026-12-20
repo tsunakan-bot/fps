@@ -115,10 +115,23 @@ function updateAllEnemyTags() {
 
 const targets = [];
 function spawnSoloTargets() {
-  targets.forEach(t => scene.remove(t)); targets.length = 0;
-  [[-12,-3,12],[12,-3,-12],[0,-2.5,8],[-8,1,12],[8,1,-12],[-11,5,-10],[11,5,10],[0,5,0]].forEach(([x,y,z]) => {
-    const t = new THREE.Mesh(new THREE.BoxGeometry(1.2,1.2,1.2), new THREE.MeshLambertMaterial({ color: 0xff4757 }));
-    t.position.set(x,y,z); scene.add(t); targets.push(t);
+  targets.forEach(t => scene.remove(t));
+  targets.length = 0;
+  const spots = [
+    new THREE.Vector3(-12, -3, 12),
+    new THREE.Vector3(12, -3, -12),
+    new THREE.Vector3(0, -2.5, 8),
+    new THREE.Vector3(-8, 1, 12),
+    new THREE.Vector3(8, 1, -12),
+    new THREE.Vector3(-11, 5, -10),
+    new THREE.Vector3(11, 5, 10),
+    new THREE.Vector3(0, 5, 0)
+  ];
+  spots.forEach(pos => {
+    const t = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), new THREE.MeshLambertMaterial({ color: 0xff4757 }));
+    t.position.copy(pos);
+    scene.add(t);
+    targets.push(t);
   });
 }
 
@@ -165,9 +178,16 @@ function closeWinnerToLobby() {
 }
 
 function respawnPlayer() {
-  const spawns = [[-12,0.5,-12],[12,0.5,12],[-12,-3.5,12],[12,-3.5,-12],[-11,4.5,10],[11,4.5,-10]];
-  const [x,y,z] = spawns[Math.floor(Math.random() * spawns.length)];
-  player.pos.set(x,y,z); player.vel.set(0,0,0); player.hp = 100; updateHUD();
+  const spawns = [
+    new THREE.Vector3(-12, 0.5, -12),
+    new THREE.Vector3(12, 0.5, 12),
+    new THREE.Vector3(-12, -3.5, 12),
+    new THREE.Vector3(12, -3.5, -12),
+    new THREE.Vector3(-11, 4.5, 10),
+    new THREE.Vector3(11, 4.5, -10)
+  ];
+  const pick = spawns[Math.floor(Math.random() * spawns.length)];
+  player.pos.copy(pick); player.vel.set(0, 0, 0); player.hp = 100; updateHUD();
 }
 
 function resetMatch() {
