@@ -15,7 +15,6 @@ function enterWaitingRoom(roomNum) {
   document.getElementById("lobby").style.display = "flex";
   document.getElementById("lobby-setup").style.display = "none";
   document.getElementById("lobby-wait").style.display = "block";
-  document.getElementById("wait-name-input").value = player.name === "PLAYER" ? "" : player.name;
   document.getElementById("chat-log").innerHTML = "";
   appendChat("システム", `部屋ID「${roomNum}」に入室（投票でステージ決定！）`, "#2ecc71");
   syncMyProfile();
@@ -26,10 +25,7 @@ function syncMyProfile() {
     const b = document.getElementById("wpn-" + i);
     if (b) b.style.background = (player.weaponIdx === i) ? "#27ae60" : "#34495e";
   }
-  for (let i = 0; i < 4; i++) {
-    const c = document.getElementById("col-" + i);
-    if (c) c.style.border = (player.colorIdx === i) ? "2px solid #fff" : "1px solid #555";
-  }
+  applyGameSettings();
   if (isHost && roomPlayers[myPeerId]) {
     roomPlayers[myPeerId].name = player.name;
     roomPlayers[myPeerId].colorIdx = player.colorIdx;
@@ -44,18 +40,6 @@ function syncMyProfile() {
 
 function selectWeapon(idx) {
   player.weaponIdx = idx; applyWeaponStats(); syncMyProfile();
-}
-
-function selectColor(idx) {
-  player.colorIdx = idx; syncMyProfile();
-}
-
-function updateNameInWait() {
-  const raw = document.getElementById("wait-name-input").value.trim();
-  player.name = raw || "PLAYER";
-  localStorage.setItem(NAME_SAVE_KEY, player.name);
-  document.getElementById("player-name-input").value = player.name === "PLAYER" ? "" : player.name;
-  syncMyProfile();
 }
 
 function sendQuickChat(msg) {
