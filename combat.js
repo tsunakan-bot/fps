@@ -9,12 +9,39 @@ function spawnBullet(origin, dir, isMine, ownerId = "") {
   bullets.push({ mesh: b, vel: dir.clone().multiplyScalar(0.95), isMine, ownerId, life: 70 });
 }
 
+let reloadTimer = null;
+function startReload() {
+  if (!matchStarted || player.isReloading || player.ammo >= MAX_AMMO) return;
+  player.isReloading = true;
+  updateHUD();
+  showBanner("🔄 リロード中...");
+  clearTimeout(reloadTimer);
+  reloadTimer = setTimeout(() => {
+    player.ammo = MAX_AMMO;
+    player.isReloading = false;
+    updateHUD();
+    showBanner("✅ リロード完了！");
+  }, 1400);
+}
+
 function shoot() {
-  if (!matchStarted) return;
+  if (!matchStarted || player.isReloading) return;
+  if (player.ammo <= 0) {
+    startReload();
+    return;
+  }
+
+  player.ammo--;
+  updateHUD();
+
   const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, "YXZ"));
   const origin = player.pos.clone().add(new THREE.Vector3(0, 1.45, 0)).add(dir.clone().multiplyScalar(0.6));
   spawnBullet(origin, dir, true, myPeerId);
   sendNet({ type: "shoot", x: origin.x, y: origin.y, z: origin.z, dx: dir.x, dy: dir.y, dz: dir.z });
+
+  if (player.ammo <= 0) {
+    startReload();
+  }
 }
 
 function doJump() {
@@ -24,6 +51,8 @@ function doJump() {
   }
 }
 
+document.getElementById("btn-reload").addEventListener("touchstart", e => { e.preventDefault(); startReload(); });
+document.getElementById("btn-reload").addEventListener("click", startReload);
 document.getElementById("btn-jump").addEventListener("touchstart", e => { e.preventDefault(); doJump(); });
 document.getElementById("btn-jump").addEventListener("click", doJump);
 document.getElementById("btn-fire").addEventListener("touchstart", e => { e.preventDefault(); shoot(); });
@@ -33,12 +62,13 @@ const keys = {};
 let pcMoveVec = { x: 0, z: 0 };
 window.addEventListener("keydown", e => {
   keys[e.code] = true;
-  if (e.code === "Space" && document.getElementById("lobby").style.display === "none") doJump();
-  if (e.code === "Enter" && document.getElementById("lobby").style.display === "none") shoot();
+  if (document.getElementById("lobby").style.display === "none") {
+    if (e.code === "Space") doJump();
+    if (e.code === "KeyR") startReload();
+  }
 });
 window.addEventListener("keyup", e => { keys[e.code] = false; });
 
-// パソコン用：左クリックで即座に射撃＋マウスロック＆ドラッグ視点の両対応
 let isMouseDragging = false;
 window.addEventListener("mousedown", e => {
   if (e.button !== 0) return;
