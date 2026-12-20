@@ -1,19 +1,19 @@
 const bullets = [];
-function spawnBullet(origin, dir, isMine) {
+function spawnBullet(origin, dir, isMine, ownerId = "") {
   const b = new THREE.Mesh(
     new THREE.SphereGeometry(0.14, 6, 6),
     new THREE.MeshBasicMaterial({ color: isMine ? 0x00ffcc : 0xff5555 })
   );
   b.position.copy(origin);
   scene.add(b);
-  bullets.push({ mesh: b, vel: dir.clone().multiplyScalar(0.95), isMine, life: 70 });
+  bullets.push({ mesh: b, vel: dir.clone().multiplyScalar(0.95), isMine, ownerId, life: 70 });
 }
 
 function shoot() {
   if (!matchStarted) return;
   const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, "YXZ"));
   const origin = player.pos.clone().add(new THREE.Vector3(0, 1.45, 0)).add(dir.clone().multiplyScalar(0.6));
-  spawnBullet(origin, dir, true);
+  spawnBullet(origin, dir, true, myPeerId);
   sendNet({ type: "shoot", x: origin.x, y: origin.y, z: origin.z, dx: dir.x, dy: dir.y, dz: dir.z });
 }
 
@@ -93,7 +93,7 @@ function animate() {
 
   netTick++;
   if (isOnline && matchStarted && netTick % 3 === 0) {
-    sendNet({ type: "pos", x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw });
+    sendNet({ type: "pos", from: myPeerId, x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw });
   }
 
   for (let i = bullets.length - 1; i >= 0; i--) {
@@ -109,7 +109,7 @@ function animate() {
           hit = true;
           scene.remove(targets[j]);
           targets.splice(j, 1);
-          addMyScore();
+          player.soloScore++;
           showBanner("ターゲット撃破！");
           if (targets.length === 0) spawnSoloTargets();
           break;
@@ -117,12 +117,21 @@ function animate() {
       }
     }
 
-    if (!hit && b.isMine && isOnline && matchStarted && enemyGroup.visible) {
-      const eCenter = enemyGroup.position.clone().add(new THREE.Vector3(0, 0.9, 0));
-      if (b.mesh.position.distanceTo(eCenter) < 0.75) {
-        hit = true;
-        sendNet({ type: "hit", dmg: 20 });
-        showBanner("HIT! ハート -2個");
+    if (!hit && b.isMine && isOnline && matchStarted) {
+      for (const [targetId, en] of Object.entries(enemyAvatars)) {
+        if (!en.group.visible) continue;
+        const eCenter = en.group.position.clone().add(new THREE.Vector3(0, 0.9, 0));
+        if (b.mesh.position.distanceTo(eCenter) < 0.75) {
+          hit = true;
+          const targetName = roomPlayers[targetId]?.name || "相手";
+          if (isHost) {
+            if (clientConns[targetId]) clientConns[targetId].send({ type: "hit", dmg: 20, from: myPeerId });
+          } else {
+            sendNet({ type: "hit", targetId, dmg: 20 });
+          }
+          showBanner(`${targetName} にHIT! ハート -2個`);
+          break;
+        }
       }
     }
 
@@ -132,7 +141,7 @@ function animate() {
     }
   }
 
-  updateEnemyTagScreenPos();
+  updateAllEnemyTags();
   updateHUD();
   renderer.render(scene, camera);
 }
