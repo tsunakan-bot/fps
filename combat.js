@@ -38,19 +38,28 @@ window.addEventListener("keydown", e => {
 });
 window.addEventListener("keyup", e => { keys[e.code] = false; });
 
-document.getElementById("touch-layer").addEventListener("mousedown", e => {
+// パソコン用：左クリックで即座に射撃＋マウスロック＆ドラッグ視点の両対応
+let isMouseDragging = false;
+window.addEventListener("mousedown", e => {
+  if (e.button !== 0) return;
+  if (e.target.closest("button") || e.target.closest("input")) return;
   if (document.getElementById("lobby").style.display !== "none") return;
-  if (document.pointerLockElement !== canvas) {
-    if (canvas.requestPointerLock) canvas.requestPointerLock();
-  } else if (e.button === 0) {
-    shoot();
+  if (document.getElementById("winner-overlay").style.display !== "none") return;
+
+  isMouseDragging = true;
+  if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
+    try { canvas.requestPointerLock(); } catch (err) {}
   }
+  shoot();
 });
 
+window.addEventListener("mouseup", () => { isMouseDragging = false; });
+
 window.addEventListener("mousemove", e => {
-  if (document.pointerLockElement === canvas) {
-    player.yaw -= e.movementX * 0.0025;
-    player.pitch = Math.max(-1.3, Math.min(1.3, player.pitch - e.movementY * 0.0022));
+  if (document.getElementById("lobby").style.display !== "none") return;
+  if (document.pointerLockElement === canvas || isMouseDragging) {
+    player.yaw -= e.movementX * 0.0028;
+    player.pitch = Math.max(-1.3, Math.min(1.3, player.pitch - e.movementY * 0.0025));
   }
 });
 
