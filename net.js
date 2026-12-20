@@ -3,7 +3,8 @@ const WIN_KILLS = 10;
 let peer = null, isHost = false, isOnline = false, myPeerId = "", hostConn = null;
 const clientConns = {}, roomPlayers = {};
 let matchStarted = false;
-let decidedStageName = ""; // ★ホストが抽選・決定したステージ名を常に保持
+let roomMatchActive = false;
+let decidedStageName = "";
 
 function setStatus(msg) {
   const el = document.getElementById("net-status");
@@ -17,11 +18,12 @@ function createRoom() {
   setStatus("部屋を作成中...");
   cleanupNet();
   isHost = true;
+  roomMatchActive = false;
   decidedStageName = "";
   peer = new Peer("voxelfps-" + roomNum);
   peer.on("open", (id) => {
     myPeerId = id; isOnline = true; matchStarted = false;
-    roomPlayers[myPeerId] = { name: player.name, ready: false, score: 0, colorIdx: player.colorIdx, weaponIdx: player.weaponIdx, vote: null };
+    roomPlayers[myPeerId] = { name: player.name, ready: false, inBattle: false, score: 0, colorIdx: player.colorIdx, weaponIdx: player.weaponIdx, vote: null };
     enterWaitingRoom(roomNum);
   });
   peer.on("connection", (c) => {
@@ -32,7 +34,7 @@ function createRoom() {
       clientConns[c.peer] = c;
       const used = Object.values(roomPlayers).map(p => p.colorIdx);
       let col = 0; while (used.includes(col)) col++;
-      roomPlayers[c.peer] = { name: "PLAYER", ready: false, score: 0, colorIdx: col, weaponIdx: 0, vote: null };
+      roomPlayers[c.peer] = { name: "PLAYER", ready: false, inBattle: false, score: 0, colorIdx: col, weaponIdx: 0, vote: null };
       broadcastState();
     });
     c.on("data", (data) => handleHostData(c.peer, data));
@@ -41,6 +43,7 @@ function createRoom() {
       delete clientConns[c.peer]; delete roomPlayers[c.peer];
       removeEnemyAvatar(c.peer);
       broadcast({ type: "sys", text: `${leftName} が退出しました` });
+      checkAllReturnedToLobby();
       broadcastState(); checkAllReady();
     });
   });
@@ -54,6 +57,7 @@ function joinRoom() {
   setStatus("部屋 " + code + " に接続中...");
   cleanupNet();
   isHost = false;
+  roomMatchActive = false;
   decidedStageName = "";
   peer = new Peer();
   peer.on("open", (id) => {
@@ -70,6 +74,18 @@ function joinRoom() {
   peer.on("error", () => setStatus("部屋が見つかりません（IDを確認してね）"));
 }
 
+// ★全員が待機ルームに戻ったら試合進行中フラグを解除し、再スタート可能にする
+function checkAllReturnedToLobby() {
+  if (!isHost || !roomMatchActive) return;
+  const list = Object.values(roomPlayers);
+  if (list.length > 0 && list.every(p => !p.inBattle)) {
+    roomMatchActive = false;
+    decidedStageName = "";
+    list.forEach(p => { p.ready = false; p.vote = null; p.score = 0; });
+    broadcast({ type: "sys", text: "全員が待機ルームに戻りました！準備OKで再戦できます" });
+  }
+}
+
 function handleHostData(fromId, data) {
   if (data.type === "profile") {
     if (roomPlayers[fromId]) {
@@ -81,6 +97,14 @@ function handleHostData(fromId, data) {
   } else if (data.type === "vote") {
     if (roomPlayers[fromId]) roomPlayers[fromId].vote = data.stageName;
     broadcastState();
+  } else if (data.type === "in_battle") {
+    if (roomPlayers[fromId]) roomPlayers[fromId].inBattle = data.val;
+    if (!data.val) {
+      removeEnemyAvatar(fromId);
+      broadcast({ type: "hide_avatar", id: fromId }, fromId);
+      checkAllReturnedToLobby();
+    }
+    broadcastState();
   } else if (data.type === "ready") {
     if (roomPlayers[fromId]) roomPlayers[fromId].ready = data.val;
     broadcastState(); checkAllReady();
@@ -89,15 +113,17 @@ function handleHostData(fromId, data) {
     appendChat(sender, data.text, "#5dade2");
     broadcast({ type: "chat", sender, text: data.text }, fromId);
   } else if (data.type === "pos") {
-    updateEnemyAvatar(fromId, data.x, data.y, data.z, data.yaw, roomPlayers[fromId]);
-    broadcast({ ...data, from: fromId }, fromId);
+    if (roomPlayers[fromId]?.inBattle) {
+      updateEnemyAvatar(fromId, data.x, data.y, data.z, data.yaw, roomPlayers[fromId]);
+      broadcast({ ...data, from: fromId }, fromId);
+    }
   } else if (data.type === "shoot") {
     spawnBullet(new THREE.Vector3(data.x, data.y, data.z), new THREE.Vector3(data.dx, data.dy, data.dz), false, fromId);
     broadcast({ ...data, from: fromId }, fromId);
   } else if (data.type === "hit") {
     if (data.targetId === myPeerId) { if (matchStarted) takeDamage(data.dmg, fromId); }
     else if (clientConns[data.targetId]) clientConns[data.targetId].send({ type: "hit", dmg: data.dmg, from: fromId });
-  } else if (data.type === "kill" && matchStarted) {
+  } else if (data.type === "kill" && roomMatchActive) {
     if (roomPlayers[data.killerId]) roomPlayers[data.killerId].score++;
     const kName = roomPlayers[data.killerId]?.name || "誰か";
     const vName = roomPlayers[fromId]?.name || "誰か";
@@ -108,11 +134,12 @@ function handleHostData(fromId, data) {
 }
 
 function checkWinner() {
-  if (!isHost || !matchStarted) return;
+  if (!isHost || !roomMatchActive) return;
   for (const p of Object.values(roomPlayers)) {
     if (p.score >= WIN_KILLS) {
       const snap = JSON.parse(JSON.stringify(roomPlayers));
-      Object.values(roomPlayers).forEach(pl => { pl.ready = false; pl.vote = null; });
+      roomMatchActive = false;
+      Object.values(roomPlayers).forEach(pl => { pl.ready = false; pl.inBattle = false; pl.vote = null; });
       decidedStageName = "";
       broadcastState();
       broadcast({ type: "winner", winnerName: p.name, players: snap });
@@ -128,8 +155,8 @@ function handleClientData(data) {
     for (const k of Object.keys(roomPlayers)) { if (!data.players[k]) removeEnemyAvatar(k); }
     Object.keys(roomPlayers).forEach(k => delete roomPlayers[k]);
     Object.assign(roomPlayers, data.players);
+    roomMatchActive = !!data.roomMatchActive;
 
-    // ★ホストが決定したステージ名を受け取り、試合中なら強制的に合わせる
     if (data.decidedStageName) {
       decidedStageName = data.decidedStageName;
       if (matchStarted && StageManager.getCurrent()?.name !== decidedStageName) {
@@ -138,11 +165,16 @@ function handleClientData(data) {
       }
     }
     updateWaitingUI(); updateHUD();
+  } else if (data.type === "hide_avatar") {
+    removeEnemyAvatar(data.id);
   } else if (data.type === "start") {
+    roomMatchActive = true;
     decidedStageName = data.stageName;
     startOnlineMatch(data.stageName, data.wasTie);
-  } else if (data.type === "winner") { showWinnerScreen(data.winnerName, data.players); }
-  else if (data.type === "chat") { appendChat(data.sender, data.text, "#5dade2"); }
+  } else if (data.type === "winner") {
+    roomMatchActive = false;
+    showWinnerScreen(data.winnerName, data.players);
+  } else if (data.type === "chat") { appendChat(data.sender, data.text, "#5dade2"); }
   else if (data.type === "sys") { appendChat("システム", data.text, "#aaa"); }
   else if (data.type === "sys_banner") { showBanner(data.text); }
   else if (data.type === "pos") { updateEnemyAvatar(data.from, data.x, data.y, data.z, data.yaw, roomPlayers[data.from]); }
@@ -155,7 +187,7 @@ function broadcast(obj, exceptId = null) {
 }
 function broadcastState() {
   if (!isHost) return;
-  broadcast({ type: "state", players: roomPlayers, decidedStageName });
+  broadcast({ type: "state", players: roomPlayers, decidedStageName, roomMatchActive });
   updateWaitingUI(); updateHUD();
 }
 function sendNet(obj) {
