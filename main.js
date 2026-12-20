@@ -4,22 +4,18 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x1b263b);
-scene.fog = new THREE.Fog(0x1b263b, 18, 52);
-
 const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 80);
 scene.add(new THREE.AmbientLight(0xffffff, 0.72));
 const dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
 dirLight.position.set(14, 26, 14);
 scene.add(dirLight);
 
-buildArena(scene);
+StageManager.load(scene, 0);
 
 const NAME_SAVE_KEY = "voxelfps_player_name_v1";
 const savedName = localStorage.getItem(NAME_SAVE_KEY) || "PLAYER";
 document.getElementById("player-name-input").value = savedName === "PLAYER" ? "" : savedName;
 
-// 3種類の武器データ（0:標準, 1:連射, 2:狙撃）
 const WEAPONS = [
   { name: "⚖️標準", maxAmmo: 8, dmg: 20, speed: 0.95, reloadMs: 1400 },
   { name: "⚡連射", maxAmmo: 16, dmg: 10, speed: 1.15, reloadMs: 1000 },
@@ -134,11 +130,7 @@ function updateAllEnemyTags() {
 const targets = [];
 function spawnSoloTargets() {
   targets.forEach(t => scene.remove(t)); targets.length = 0;
-  const spots = [
-    new THREE.Vector3(-12, -3, 12), new THREE.Vector3(12, -3, -12), new THREE.Vector3(0, -2.5, 8),
-    new THREE.Vector3(-8, 1, 12), new THREE.Vector3(8, 1, -12),
-    new THREE.Vector3(-11, 5, -10), new THREE.Vector3(11, 5, 10), new THREE.Vector3(0, 5, 0)
-  ];
+  const spots = StageManager.getCurrent()?.targets || [];
   spots.forEach(pos => {
     const t = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), new THREE.MeshLambertMaterial({ color: 0xff4757 }));
     t.position.copy(pos); scene.add(t); targets.push(t);
@@ -188,11 +180,7 @@ function closeWinnerToLobby() {
 }
 
 function respawnPlayer() {
-  const spawns = [
-    new THREE.Vector3(-12, 0.5, -12), new THREE.Vector3(12, 0.5, 12),
-    new THREE.Vector3(-12, -3.5, 12), new THREE.Vector3(12, -3.5, -12),
-    new THREE.Vector3(-11, 4.5, 10), new THREE.Vector3(11, 4.5, -10)
-  ];
+  const spawns = StageManager.getCurrent()?.spawns || [new THREE.Vector3(0, 1, 0)];
   const pick = spawns[Math.floor(Math.random() * spawns.length)];
   player.pos.copy(pick); player.vel.set(0, 0, 0); player.hp = 100;
   applyWeaponStats();
@@ -203,11 +191,13 @@ function resetMatch() {
   targets.forEach(t => scene.remove(t)); targets.length = 0; respawnPlayer();
 }
 
-function startSolo() {
+function startSolo(stageIdx = 0) {
   savePlayerName(); isOnline = false; matchStarted = true; clearAllEnemyAvatars();
+  StageManager.load(scene, stageIdx);
   document.getElementById("winner-overlay").style.display = "none";
   document.getElementById("lobby").style.display = "none";
-  resetMatch(); spawnSoloTargets(); showBanner(`${player.name} の練習スタート！`);
+  resetMatch(); spawnSoloTargets();
+  showBanner(`${player.name}：【${StageManager.getCurrent()?.name}】練習開始！`);
 }
 
 function openLobby() {
@@ -235,7 +225,9 @@ function updateHUD() {
   } else {
     document.getElementById("score-text").textContent = `${player.name}: ${player.soloScore}pt`;
   }
-  document.getElementById("floor-text").textContent = `現在: ${player.pos.y < -1 ? "B1F（地下）" : player.pos.y >= 3.2 ? "2F（屋上）" : "1F"}`;
+  const stName = StageManager.getCurrent()?.name || "";
+  const fl = player.pos.y < -1 ? "B1F" : player.pos.y >= 3.2 ? "2F" : "1F";
+  document.getElementById("floor-text").textContent = `${stName} (${fl})`;
 }
 
 let bannerTimer = null;
