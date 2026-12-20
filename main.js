@@ -19,12 +19,26 @@ const NAME_SAVE_KEY = "voxelfps_player_name_v1";
 const savedName = localStorage.getItem(NAME_SAVE_KEY) || "PLAYER";
 document.getElementById("player-name-input").value = savedName === "PLAYER" ? "" : savedName;
 
-const MAX_AMMO = 8;
+// 3種類の武器データ（0:標準, 1:連射, 2:狙撃）
+const WEAPONS = [
+  { name: "⚖️標準", maxAmmo: 8, dmg: 20, speed: 0.95, reloadMs: 1400 },
+  { name: "⚡連射", maxAmmo: 16, dmg: 10, speed: 1.15, reloadMs: 1000 },
+  { name: "🎯狙撃", maxAmmo: 3, dmg: 50, speed: 1.65, reloadMs: 2000 }
+];
+
 const player = {
   name: savedName, pos: new THREE.Vector3(-10, 0.5, -12), vel: new THREE.Vector3(0, 0, 0),
   yaw: 0, pitch: 0, radius: 0.42, height: 1.65, onGround: false,
-  hp: 100, ammo: MAX_AMMO, isReloading: false, soloScore: 0
+  hp: 100, weaponIdx: 0, colorIdx: 0, maxAmmo: 8, ammo: 8, isReloading: false, soloScore: 0
 };
+
+function applyWeaponStats() {
+  const w = WEAPONS[player.weaponIdx] || WEAPONS[0];
+  player.maxAmmo = w.maxAmmo;
+  player.ammo = w.maxAmmo;
+  player.isReloading = false;
+  updateHUD();
+}
 
 function savePlayerName() {
   const raw = document.getElementById("player-name-input").value.trim();
@@ -37,13 +51,15 @@ const AVATAR_COLORS = [0xe74c3c, 0x3498db, 0x2ecc71, 0x9b59b6];
 const enemyAvatars = {};
 
 function getOrCreateEnemy(id, info) {
+  const color = AVATAR_COLORS[(info?.colorIdx ?? 1) % AVATAR_COLORS.length];
   if (enemyAvatars[id]) {
     if (info && info.name) enemyAvatars[id].tagEl.textContent = info.name;
+    enemyAvatars[id].bodyMat.color.setHex(color);
     return enemyAvatars[id];
   }
-  const color = AVATAR_COLORS[(info?.colorIdx ?? 1) % AVATAR_COLORS.length];
   const group = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.1, 0.5), new THREE.MeshLambertMaterial({ color }));
+  const bodyMat = new THREE.MeshLambertMaterial({ color });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.1, 0.5), bodyMat);
   body.position.y = 0.55;
   const head = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), new THREE.MeshLambertMaterial({ color: 0xf1c40f }));
   head.position.y = 1.4;
@@ -57,7 +73,7 @@ function getOrCreateEnemy(id, info) {
   tagEl.textContent = info?.name || "PLAYER";
   document.getElementById("enemy-tags-layer").appendChild(tagEl);
 
-  enemyAvatars[id] = { group, tagEl };
+  enemyAvatars[id] = { group, tagEl, bodyMat };
   return enemyAvatars[id];
 }
 
@@ -178,9 +194,8 @@ function respawnPlayer() {
     new THREE.Vector3(-11, 4.5, 10), new THREE.Vector3(11, 4.5, -10)
   ];
   const pick = spawns[Math.floor(Math.random() * spawns.length)];
-  player.pos.copy(pick); player.vel.set(0, 0, 0);
-  player.hp = 100; player.ammo = MAX_AMMO; player.isReloading = false;
-  updateHUD();
+  player.pos.copy(pick); player.vel.set(0, 0, 0); player.hp = 100;
+  applyWeaponStats();
 }
 
 function resetMatch() {
@@ -205,13 +220,14 @@ function updateHUD() {
   const full = Math.ceil(player.hp / 10);
   document.getElementById("hearts-box").textContent = "❤️".repeat(full) + "🖤".repeat(Math.max(0, 10 - full));
 
+  const w = WEAPONS[player.weaponIdx] || WEAPONS[0];
   const ammoEl = document.getElementById("ammo-text");
   if (player.isReloading) {
     ammoEl.textContent = "🔄 リロード中...";
     ammoEl.style.color = "#f39c12";
   } else {
-    ammoEl.textContent = `🔫 ${player.ammo} / ${MAX_AMMO}`;
-    ammoEl.style.color = player.ammo <= 2 ? "#e74c3c" : "#5dade2";
+    ammoEl.textContent = `${w.name} ${player.ammo} / ${player.maxAmmo}`;
+    ammoEl.style.color = player.ammo <= 1 ? "#e74c3c" : "#5dade2";
   }
 
   if (isOnline) {
