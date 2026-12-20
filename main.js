@@ -71,42 +71,49 @@ function updateEnemyAvatar(x, y, z, yaw) {
   enemyGroup.rotation.y = yaw + Math.PI;
 }
 
-// 自分の目線から相手まで壁・床が遮っていないか判定する関数
-function hasLineOfSight(fromPos, toPos) {
-  const dist = fromPos.distanceTo(toPos);
-  if (dist > 34) return false; // 霧の奥は非表示
-  const steps = Math.ceil(dist / 0.45);
-  const p = new THREE.Vector3();
-  for (let i = 1; i < steps; i++) {
-    p.lerpVectors(fromPos, toPos, i / steps);
-    if (checkBulletHitWall(p)) return false;
-  }
-  return true;
+// Three.js公式Raycasterを使った厳密な視線（壁裏）チェック
+const sightRay = new THREE.Raycaster();
+function canSeeEnemy() {
+  if (!isOnline || !matchStarted || !enemyGroup.visible) return false;
+
+  const eyePos = camera.position.clone();
+  const targetPoint = enemyGroup.position.clone().add(new THREE.Vector3(0, 1.35, 0));
+  const toTarget = targetPoint.clone().sub(eyePos);
+  const dist = toTarget.length();
+  if (dist > 35 || dist < 0.1) return false;
+
+  // カメラの前方に相手がいるかチェック（真後ろなら即非表示）
+  const camDir = new THREE.Vector3();
+  camera.getWorldDirection(camDir);
+  if (camDir.dot(toTarget.clone().normalize()) <= 0.15) return false;
+
+  // ステージ上の全ブロックメッシュに対して光線を飛ばし、手前に壁があれば非表示
+  sightRay.set(eyePos, toTarget.clone().normalize());
+  sightRay.far = dist - 0.3;
+
+  const wallMeshes = scene.children.filter(obj => obj.isMesh && !targets.includes(obj));
+  const hits = sightRay.intersectObjects(wallMeshes, false);
+  return hits.length === 0;
 }
 
 function updateEnemyTagScreenPos() {
   const tag = document.getElementById("enemy-tag");
-  if (!isOnline || !matchStarted || !enemyGroup.visible) {
-    tag.style.display = "none";
-    return;
-  }
-
-  // 相手の胴体〜頭が見えているか視線チェック（壁裏なら隠す）
-  const eyePos = camera.position.clone();
-  const enemyChest = enemyGroup.position.clone().add(new THREE.Vector3(0, 1.25, 0));
-  if (!hasLineOfSight(eyePos, enemyChest)) {
+  if (!canSeeEnemy()) {
     tag.style.display = "none";
     return;
   }
 
   const headPos = enemyGroup.position.clone().add(new THREE.Vector3(0, 2.05, 0));
   headPos.project(camera);
-  if (headPos.z > 1) {
+
+  const sx = (headPos.x * 0.5 + 0.5) * window.innerWidth;
+  const sy = (-headPos.y * 0.5 + 0.5) * window.innerHeight;
+
+  if (sx < 0 || sx > window.innerWidth || sy < 0 || sy > window.innerHeight) {
     tag.style.display = "none";
     return;
   }
-  const sx = (headPos.x * 0.5 + 0.5) * window.innerWidth;
-  const sy = (-headPos.y * 0.5 + 0.5) * window.innerHeight;
+
   tag.style.display = "block";
   tag.style.left = sx + "px";
   tag.style.top = sy + "px";
