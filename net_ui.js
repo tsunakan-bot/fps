@@ -1,14 +1,15 @@
 const WEAPON_LABELS = ["⚖️標準", "⚡連射", "🎯狙撃"];
 const COLOR_HEX = ["#e74c3c", "#3498db", "#2ecc71", "#9b59b6"];
 
-function voteStage(stageIdx) {
+function voteStage(stageName) {
   const me = roomPlayers[myPeerId];
-  if (me) me.vote = (me.vote === stageIdx) ? null : stageIdx;
+  const nextVote = (me && me.vote === stageName) ? null : stageName;
+  if (me) me.vote = nextVote;
   if (isHost) {
     broadcastState();
   } else {
     updateWaitingUI();
-    sendNet({ type: "vote", stageIdx: me ? me.vote : stageIdx });
+    sendNet({ type: "vote", stageName: nextVote });
   }
 }
 
@@ -97,14 +98,14 @@ function updateWaitingUI() {
   if (voteBox) {
     const myVote = roomPlayers[myPeerId]?.vote ?? null;
     voteBox.innerHTML = "";
-    StageManager.stages.forEach((st, idx) => {
-      const count = Object.values(roomPlayers).filter(p => p.vote === idx).length;
+    StageManager.stages.forEach((st) => {
+      const count = Object.values(roomPlayers).filter(p => p.vote === st.name).length;
       const btn = document.createElement("button");
       btn.className = "btn";
-      const isVoted = (myVote === idx);
+      const isVoted = (myVote === st.name);
       btn.style.cssText = `padding:5px 2px; font-size:11px; background:${isVoted ? "#e67e22" : "#2c3e50"}; border:${isVoted ? "1px solid #fff" : "none"};`;
       btn.textContent = `${st.name} (${count}票)`;
-      btn.onclick = () => voteStage(idx);
+      btn.onclick = () => voteStage(st.name);
       voteBox.appendChild(btn);
     });
   }
@@ -143,29 +144,28 @@ function toggleReady() {
 }
 
 function decideVotedStage() {
-  const numStages = StageManager.stages.length;
-  const counts = new Array(numStages).fill(0);
-  Object.values(roomPlayers).forEach(p => {
-    if (p.vote !== null && p.vote >= 0 && p.vote < numStages) counts[p.vote]++;
-  });
+  const stages = StageManager.stages;
+  const counts = stages.map(st => Object.values(roomPlayers).filter(p => p.vote === st.name).length);
   const maxVotes = Math.max(...counts);
   const topCandidates = [];
-  counts.forEach((c, idx) => { if (c === maxVotes) topCandidates.push(idx); });
-  const chosenIdx = topCandidates[Math.floor(Math.random() * topCandidates.length)];
-  return { stageIdx: chosenIdx, wasTie: topCandidates.length > 1 };
+  counts.forEach((c, idx) => { if (c === maxVotes) topCandidates.push(stages[idx].name); });
+  const chosenName = topCandidates[Math.floor(Math.random() * topCandidates.length)];
+  return { stageName: chosenName, wasTie: topCandidates.length > 1 };
 }
 
 function checkAllReady() {
   if (!isHost || matchStarted) return;
   const list = Object.values(roomPlayers);
   if (list.length >= 2 && list.every(p => p.ready)) {
-    const { stageIdx, wasTie } = decideVotedStage();
-    broadcast({ type: "start", stageIdx, wasTie });
-    startOnlineMatch(stageIdx, wasTie);
+    const { stageName, wasTie } = decideVotedStage();
+    decidedStageName = stageName; // ★ホストの抽選結果を確定保存
+    broadcastState();
+    broadcast({ type: "start", stageName: decidedStageName, wasTie });
+    startOnlineMatch(decidedStageName, wasTie);
   }
 }
 
-function playRouletteAnimation(finalStageIdx, onComplete) {
+function playRouletteAnimation(finalStageName, onComplete) {
   const overlay = document.getElementById("roulette-overlay");
   const slot = document.getElementById("roulette-slot");
   const sub = document.getElementById("roulette-sub");
@@ -181,23 +181,23 @@ function playRouletteAnimation(finalStageIdx, onComplete) {
   slot.style.color = "#fff";
   note.textContent = "ステージを選んでいます...";
 
-  const totalStages = StageManager.stages.length;
+  const stages = StageManager.stages;
+  const finalIdx = Math.max(0, stages.findIndex(s => s.name === finalStageName));
   let step = 0;
   const maxSteps = 14;
 
   function tick() {
     if (step < maxSteps) {
-      const showIdx = (finalStageIdx + (maxSteps - step)) % totalStages;
-      slot.textContent = StageManager.stages[showIdx]?.name || "";
+      const showIdx = (finalIdx + (maxSteps - step)) % stages.length;
+      slot.textContent = stages[showIdx]?.name || "";
       const waitMs = 70 + step * 18;
       step++;
       setTimeout(tick, waitMs);
     } else {
-      const finalName = StageManager.stages[finalStageIdx]?.name || "";
       icon.textContent = "🎉";
       sub.textContent = "抽選結果が決定しました！";
       sub.style.color = "#2ecc71";
-      slot.textContent = `✨ ${finalName} ✨`;
+      slot.textContent = `✨ ${finalStageName} ✨`;
       slot.style.borderColor = "#2ecc71";
       slot.style.color = "#f1c40f";
       note.textContent = "バトルスタート！！";
@@ -210,10 +210,11 @@ function playRouletteAnimation(finalStageIdx, onComplete) {
   tick();
 }
 
-function startOnlineMatch(stageIdx = 0, wasTie = false) {
+function startOnlineMatch(stageName, wasTie = false) {
+  const targetStage = decidedStageName || stageName;
   const launchBattle = () => {
     matchStarted = true;
-    StageManager.load(scene, stageIdx);
+    StageManager.loadByName(scene, targetStage);
     document.getElementById("winner-overlay").style.display = "none";
     document.getElementById("lobby").style.display = "none";
     resetMatch();
@@ -223,7 +224,7 @@ function startOnlineMatch(stageIdx = 0, wasTie = false) {
   };
 
   if (wasTie) {
-    playRouletteAnimation(stageIdx, launchBattle);
+    playRouletteAnimation(targetStage, launchBattle);
   } else {
     launchBattle();
   }
@@ -235,6 +236,7 @@ function cleanupNet() {
   Object.keys(roomPlayers).forEach(k => delete roomPlayers[k]);
   if (hostConn) hostConn.close();
   if (peer) peer.destroy();
+  decidedStageName = "";
   clearAllEnemyAvatars();
 }
 
