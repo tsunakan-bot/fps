@@ -8,7 +8,7 @@ function addBlock(scene, x, y, z, w, h, d, color) {
   scene.add(mesh);
 
   const edges = new THREE.EdgesGeometry(geo);
-  const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.22 }));
+  const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 }));
   mesh.add(line);
 
   colliders.push({
@@ -23,7 +23,7 @@ function buildArena(scene) {
   colliders.length = 0;
 
   // ==========================================
-  // 1. 地下1階（B1F: y = -4）と外周壁（36x36広域サイズ）
+  // 1. 地下1階（B1F: y = -4）と外周壁（36x36）
   // ==========================================
   addBlock(scene, 0, -4.5, 0, 36, 1, 36, 0x3b4252);
   addBlock(scene, 0, 2.5, -18.5, 38, 15, 1, 0x4c566a);
@@ -31,82 +31,85 @@ function buildArena(scene) {
   addBlock(scene, -18.5, 2.5, 0, 1, 15, 36, 0x434c5e);
   addBlock(scene,  18.5, 2.5, 0, 1, 15, 36, 0x434c5e);
 
-  // 地下の遮蔽物・柱・L字バリケード
-  addBlock(scene, -6, -2.5, -6, 2.5, 3, 2.5, 0x5e81ac);
-  addBlock(scene,  6, -2.5,  6, 2.5, 3, 2.5, 0x5e81ac);
-  addBlock(scene, -6, -2.5,  6, 2.5, 3, 2.5, 0x5e81ac);
-  addBlock(scene,  6, -2.5, -6, 2.5, 3, 2.5, 0x5e81ac);
-  addBlock(scene,  0, -3.2,  0, 4, 1.6, 4, 0x81a1c1);
-  // 追加障害物（地下通路のカバー）
-  addBlock(scene,  0, -3.3, -12, 5, 1.4, 1.5, 0x88c0d0);
-  addBlock(scene,  0, -3.3,  12, 5, 1.4, 1.5, 0x88c0d0);
-  addBlock(scene, -11, -2.5, -11, 1.5, 3, 4, 0x5e81ac);
-  addBlock(scene,  11, -2.5,  11, 1.5, 3, 4, 0x5e81ac);
+  // 地下の障害物（すべて高さ2.4m〜3.0mで人が完全に隠れるサイズ）
+  addBlock(scene, -6, -2.5, -6, 2.5, 3.0, 2.5, 0x5e81ac);
+  addBlock(scene,  6, -2.5,  6, 2.5, 3.0, 2.5, 0x5e81ac);
+  addBlock(scene, -6, -2.5,  6, 2.5, 3.0, 2.5, 0x5e81ac);
+  addBlock(scene,  6, -2.5, -6, 2.5, 3.0, 2.5, 0x5e81ac);
+  addBlock(scene,  0, -2.8,  0, 3.5, 2.4, 3.5, 0x81a1c1);
+  addBlock(scene,  0, -2.8, -12, 5.0, 2.4, 1.5, 0x88c0d0);
+  addBlock(scene,  0, -2.8,  12, 5.0, 2.4, 1.5, 0x88c0d0);
+  addBlock(scene, -11, -2.5, -11, 1.5, 3.0, 4.0, 0x5e81ac);
+  addBlock(scene,  11, -2.5,  11, 1.5, 3.0, 4.0, 0x5e81ac);
 
   // ==========================================
-  // 2. 1階（1F: y = 0）の床（東西2か所の階段吹き抜け）
+  // 2. 1階（1F: y = 0）の床（東西2か所の階段吹き抜けを広く確保）
   // ==========================================
-  addBlock(scene, 0, -0.5, -12, 36, 1, 12, 0x5b8c5a);
-  addBlock(scene, 0, -0.5,  12, 36, 1, 12, 0x5b8c5a);
-  addBlock(scene, 0, -0.5,   0, 22, 1, 12, 0x5b8c5a);
+  addBlock(scene, 0, -0.5, -13, 36, 1, 10, 0x5b8c5a); // 北側エリア(z=-8〜-18)
+  addBlock(scene, 0, -0.5,  13, 36, 1, 10, 0x5b8c5a); // 南側エリア(z=8〜18)
+  addBlock(scene, 0, -0.5,   0, 22, 1, 16, 0x5b8c5a); // 中央エリア(x=-11〜11)
+  // 西側(x=-11〜-18, z=-8〜8) と 東側(x=11〜18, z=-8〜8) は完全吹き抜け
 
-  // 地下(-4) → 1階(0) 階段①：西側（段差を細かくして歩きやすく）
-  for (let i = 0; i < 10; i++) {
-    addBlock(scene, -14.5, -3.8 + i * 0.4, 4.0 - i * 0.85, 3.6, 0.4, 1.2, 0xd08770);
+  // 地下(-4) → 1階(0) 階段①：西側（南から北へ12段で緩やかに登る）
+  for (let i = 0; i < 12; i++) {
+    const stepH = (i + 1) * (4.0 / 12);
+    addBlock(scene, -14.5, -4.0 + stepH / 2, 4.5 - i * 0.85, 3.8, stepH, 1.1, 0xd08770);
   }
-  // 地下(-4) → 1階(0) 階段②：東側
-  for (let i = 0; i < 10; i++) {
-    addBlock(scene, 14.5, -3.8 + i * 0.4, -4.0 + i * 0.85, 3.6, 0.4, 1.2, 0xd08770);
+  // 地下(-4) → 1階(0) 階段②：東側（北から南へ12段で緩やかに登る）
+  for (let i = 0; i < 12; i++) {
+    const stepH = (i + 1) * (4.0 / 12);
+    addBlock(scene, 14.5, -4.0 + stepH / 2, -4.5 + i * 0.85, 3.8, stepH, 1.1, 0xd08770);
   }
 
-  // 1階の遮蔽物・バリケード（大幅追加）
-  addBlock(scene, -6, 0.75, -10, 2.5, 1.5, 2.5, 0xa3be8c);
-  addBlock(scene,  6, 0.75,  10, 2.5, 1.5, 2.5, 0xa3be8c);
-  addBlock(scene, -6, 0.75,  10, 2.5, 1.5, 2.5, 0xa3be8c);
-  addBlock(scene,  6, 0.75, -10, 2.5, 1.5, 2.5, 0xa3be8c);
-  addBlock(scene,  0, 0.65,  -4, 4, 1.3, 1.4, 0xb48ead);
-  addBlock(scene,  0, 0.65,   4, 4, 1.3, 1.4, 0xb48ead);
-  addBlock(scene, -7, 0.65,   0, 1.4, 1.3, 4.5, 0xb48ead);
-  addBlock(scene,  7, 0.65,   0, 1.4, 1.3, 4.5, 0xb48ead);
-  addBlock(scene,  0, 1.25,   0, 2.2, 2.5, 2.2, 0x8fbcbb); // 中央ピラー
+  // 1階の障害物（すべて高さ2.2m〜2.8mで人がすっぽり隠れる）
+  addBlock(scene, -6, 1.2, -11, 2.5, 2.4, 2.5, 0xa3be8c);
+  addBlock(scene,  6, 1.2,  11, 2.5, 2.4, 2.5, 0xa3be8c);
+  addBlock(scene, -6, 1.2,  11, 2.5, 2.4, 2.5, 0xa3be8c);
+  addBlock(scene,  6, 1.2, -11, 2.5, 2.4, 2.5, 0xa3be8c);
+  addBlock(scene,  0, 1.1,  -5, 4.5, 2.2, 1.4, 0xb48ead);
+  addBlock(scene,  0, 1.1,   5, 4.5, 2.2, 1.4, 0xb48ead);
+  addBlock(scene, -7, 1.1,   0, 1.4, 2.2, 4.5, 0xb48ead);
+  addBlock(scene,  7, 1.1,   0, 1.4, 2.2, 4.5, 0xb48ead);
+  addBlock(scene,  0, 1.4,   0, 2.4, 2.8, 2.4, 0x8fbcbb);
 
   // ==========================================
-  // 3. 2階（2F・屋上: y = 4）の床（南北2か所の階段吹き抜け）
+  // 3. 2階（2F・屋上: y = 4）の床（南北2か所の階段吹き抜けを広く確保）
   // ==========================================
-  addBlock(scene, -11, 3.5, 0, 14, 1, 36, 0x8fbcbb);
-  addBlock(scene,  11, 3.5, 0, 14, 1, 36, 0x8fbcbb);
-  addBlock(scene,   0, 3.5, 0,  8, 1, 18, 0x8fbcbb);
+  addBlock(scene, -12, 3.5, 0, 12, 1, 36, 0x8fbcbb);  // 西側デッキ(x=-6〜-18)
+  addBlock(scene,  12, 3.5, 0, 12, 1, 36, 0x8fbcbb);  // 東側デッキ(x=6〜18)
+  addBlock(scene,   0, 3.5, 0, 12, 1, 14, 0x8fbcbb);  // 中央ブリッジ(z=-7〜7)
+  // 北中央(x=-6〜6, z=-7〜-18) と 南中央(x=-6〜6, z=7〜18) は完全吹き抜け
 
-  // 1階(0) → 2階(4) 階段①：北側
-  for (let i = 0; i < 10; i++) {
-    addBlock(scene, -4.0 + i * 0.85, 0.2 + i * 0.4, -14.5, 1.2, 0.4, 3.6, 0xebcb8b);
+  // 1階(0) → 2階(4) 階段①：北側（西から東へ12段で緩やかに登る）
+  for (let i = 0; i < 12; i++) {
+    const stepH = (i + 1) * (4.0 / 12);
+    addBlock(scene, -4.5 + i * 0.85, stepH / 2, -14.5, 1.1, stepH, 3.8, 0xebcb8b);
   }
-  // 1階(0) → 2階(4) 階段②：南側
-  for (let i = 0; i < 10; i++) {
-    addBlock(scene, 4.0 - i * 0.85, 0.2 + i * 0.4, 14.5, 1.2, 0.4, 3.6, 0xebcb8b);
+  // 1階(0) → 2階(4) 階段②：南側（東から西へ12段で緩やかに登る）
+  for (let i = 0; i < 12; i++) {
+    const stepH = (i + 1) * (4.0 / 12);
+    addBlock(scene, 4.5 - i * 0.85, stepH / 2, 14.5, 1.1, stepH, 3.8, 0xebcb8b);
   }
 
-  // 2階の胸壁・遮蔽物（追加）
-  addBlock(scene, -5, 4.5, -5, 1, 1, 7, 0x5e81ac);
-  addBlock(scene,  5, 4.5,  5, 1, 1, 7, 0x5e81ac);
-  addBlock(scene,  0, 4.5, -8, 6, 1, 1, 0x5e81ac);
-  addBlock(scene,  0, 4.5,  8, 6, 1, 1, 0x5e81ac);
-  addBlock(scene, -11, 4.75, -10, 3, 1.5, 2, 0x81a1c1);
-  addBlock(scene,  11, 4.75,  10, 3, 1.5, 2, 0x81a1c1);
-  addBlock(scene, -11, 4.75,  10, 3, 1.5, 2, 0x81a1c1);
-  addBlock(scene,  11, 4.75, -10, 3, 1.5, 2, 0x81a1c1);
-  addBlock(scene,   0, 4.6,    0, 2.5, 1.2, 2.5, 0xd08770);
+  // 2階の障害物（高さ2.2m〜2.5mで全身を隠せる壁）
+  addBlock(scene, -5, 5.1, -4, 1.2, 2.2, 6.0, 0x5e81ac);
+  addBlock(scene,  5, 5.1,  4, 1.2, 2.2, 6.0, 0x5e81ac);
+  addBlock(scene, -11, 5.2, -10, 3.2, 2.4, 2.0, 0x81a1c1);
+  addBlock(scene,  11, 5.2,  10, 3.2, 2.4, 2.0, 0x81a1c1);
+  addBlock(scene, -11, 5.2,  10, 3.2, 2.4, 2.0, 0x81a1c1);
+  addBlock(scene,  11, 5.2, -10, 3.2, 2.4, 2.0, 0x81a1c1);
+  addBlock(scene,   0, 5.1,   0, 2.6, 2.2, 2.6, 0xd08770);
 }
 
-// ジャンプなしで階段を登れる「オートステップ付き」当たり判定
+// 階段をジャンプなしで確実に登れる当たり判定
 function resolvePlayerCollision(pos, vel, radius, height) {
   let onGround = false;
-  const stepHeight = 0.62; // この高さ以下の段差ならジャンプなしで自動乗り上げ
+  const stepHeight = 0.55;
 
-  // X軸移動と段差乗り上げ判定
+  // X軸移動と自動段差乗り上げ
   pos.x += vel.x;
   for (const b of colliders) {
-    if (pos.y < b.maxY - 0.05 && pos.y + height > b.minY + 0.05 &&
+    if (pos.y < b.maxY - 0.02 && pos.y + height > b.minY + 0.05 &&
         pos.z + radius > b.minZ && pos.z - radius < b.maxZ &&
         pos.x + radius > b.minX && pos.x - radius < b.maxX) {
       const diff = b.maxY - pos.y;
@@ -119,10 +122,10 @@ function resolvePlayerCollision(pos, vel, radius, height) {
     }
   }
 
-  // Z軸移動と段差乗り上げ判定
+  // Z軸移動と自動段差乗り上げ
   pos.z += vel.z;
   for (const b of colliders) {
-    if (pos.y < b.maxY - 0.05 && pos.y + height > b.minY + 0.05 &&
+    if (pos.y < b.maxY - 0.02 && pos.y + height > b.minY + 0.05 &&
         pos.x + radius > b.minX && pos.x - radius < b.maxX &&
         pos.z + radius > b.minZ && pos.z - radius < b.maxZ) {
       const diff = b.maxY - pos.y;
