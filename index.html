@@ -103,6 +103,9 @@
         <div class="section" style="padding:8px;">
           <div class="sec-title" id="wait-room-title">⚔️ 対戦待機ルーム（1/4人）</div>
 
+          <!-- ★ 試合進行中に出る途中再参戦ボタン ★ -->
+          <button id="btn-rejoin-match" class="btn" style="display:none; background:#e67e22; margin-bottom:6px; font-size:13px;" onclick="rejoinActiveMatch()">⚔️ 進行中のバトルに再参戦！</button>
+
           <div style="margin-bottom:6px;">
             <div style="font-size:11px; color:#f1c40f; margin-bottom:4px;">🗳️ ステージ投票（同票はランダム抽選）</div>
             <div id="vote-stage-btns" style="display:grid; grid-template-columns:1fr 1fr; gap:4px;"></div>
