@@ -5,19 +5,18 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x1b263b);
-scene.fog = new THREE.Fog(0x1b263b, 12, 36);
+scene.fog = new THREE.Fog(0x1b263b, 18, 52);
 
-const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 60);
-scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 80);
+scene.add(new THREE.AmbientLight(0xffffff, 0.72));
 const dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
-dirLight.position.set(10, 20, 10);
+dirLight.position.set(14, 26, 14);
 scene.add(dirLight);
 
 buildArena(scene);
 
-// プレイヤー状態
 const player = {
-  pos: new THREE.Vector3(-6, 0.5, -8),
+  pos: new THREE.Vector3(-10, 0.5, -12),
   vel: new THREE.Vector3(0, 0, 0),
   yaw: 0, pitch: 0,
   radius: 0.42, height: 1.65,
@@ -25,7 +24,6 @@ const player = {
   hp: 100, myScore: 0, enemyScore: 0
 };
 
-// 敵アバター（マイクラ風ブロック人間）
 const enemyGroup = new THREE.Group();
 const eBody = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.1, 0.5), new THREE.MeshLambertMaterial({ color: 0xe74c3c }));
 eBody.position.y = 0.55;
@@ -37,16 +35,17 @@ enemyGroup.add(eBody, eHead, eVisor);
 enemyGroup.visible = false;
 scene.add(enemyGroup);
 
-// 1人練習用の的（ターゲット）
 const targets = [];
 function spawnSoloTargets() {
   targets.forEach(t => scene.remove(t));
   targets.length = 0;
   const spots = [
-    [-6, -3, 6], [6, -3, -6], [0, 1, 7], [-7, 5, -6], [6, 5, -8], [0, 5, 0]
+    [-12, -3, 12], [12, -3, -12], [0, -2.5, 8],
+    [-8, 1, 12], [8, 1, -12],
+    [-11, 5, -10], [11, 5, 10], [0, 5, 0]
   ];
   spots.forEach(([x, y, z]) => {
-    const t = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), new THREE.MeshLambertMaterial({ color: 0xff4757 }));
+    const t = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), new THREE.MeshLambertMaterial({ color: 0xff4757 }));
     t.position.set(x, y, z);
     scene.add(t);
     targets.push(t);
@@ -59,7 +58,6 @@ function updateEnemyAvatar(x, y, z, yaw) {
   enemyGroup.rotation.y = yaw + Math.PI;
 }
 
-// 弾丸処理
 const bullets = [];
 function spawnBullet(origin, dir, isMine) {
   const b = new THREE.Mesh(
@@ -68,7 +66,7 @@ function spawnBullet(origin, dir, isMine) {
   );
   b.position.copy(origin);
   scene.add(b);
-  bullets.push({ mesh: b, vel: dir.clone().multiplyScalar(0.85), isMine, life: 60 });
+  bullets.push({ mesh: b, vel: dir.clone().multiplyScalar(0.95), isMine, life: 70 });
 }
 
 function shoot() {
@@ -97,10 +95,12 @@ function addMyScore() {
 
 function respawnPlayer() {
   const spawns = [
-    new THREE.Vector3(-8, 0.5, -8),
-    new THREE.Vector3(8, 0.5, -8),
-    new THREE.Vector3(-8, -3.5, 8),
-    new THREE.Vector3(-6, 4.5, 6)
+    new THREE.Vector3(-12, 0.5, -12),
+    new THREE.Vector3(12, 0.5, 12),
+    new THREE.Vector3(-12, -3.5, 12),
+    new THREE.Vector3(12, -3.5, -12),
+    new THREE.Vector3(-11, 4.5, 10),
+    new THREE.Vector3(11, 4.5, -10)
   ];
   const pick = spawns[Math.floor(Math.random() * spawns.length)];
   player.pos.copy(pick);
@@ -123,10 +123,11 @@ function startSolo() {
   document.getElementById("lobby").style.display = "none";
   resetMatch();
   spawnSoloTargets();
-  showBanner("1人練習モード：赤い的を撃とう！");
+  showBanner("1人練習モード：広い3層ステージで的を撃とう！");
 }
 
 function openLobby() {
+  if (document.pointerLockElement) document.exitPointerLock();
   document.getElementById("lobby").style.display = "flex";
 }
 
@@ -146,11 +147,10 @@ function showBanner(msg) {
   el.textContent = msg;
   el.style.display = "block";
   clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(() => { el.style.display = "none"; }, 2000);
+  bannerTimer = setTimeout(() => { el.style.display = "none"; }, 2200);
 }
 
-// タッチ操作（左：移動スティック / 右：視点回転）
-let moveVec = { x: 0, z: 0 };
+let touchMoveVec = { x: 0, z: 0 };
 let leftTouchId = null, leftStart = { x: 0, y: 0 };
 let rightTouchId = null, rightPrev = { x: 0, y: 0 };
 
@@ -179,8 +179,8 @@ leftZone.addEventListener("touchmove", e => {
       const kx = Math.cos(ang) * dist;
       const ky = Math.sin(ang) * dist;
       stickKnob.style.transform = `translate(calc(-50% + ${kx}px), calc(-50% + ${ky}px))`;
-      moveVec.x = kx / 38;
-      moveVec.z = ky / 38;
+      touchMoveVec.x = kx / 38;
+      touchMoveVec.z = ky / 38;
     }
   }
 });
@@ -189,7 +189,7 @@ function endLeftTouch(e) {
   for (const t of e.changedTouches) {
     if (t.identifier === leftTouchId) {
       leftTouchId = null;
-      moveVec = { x: 0, z: 0 };
+      touchMoveVec = { x: 0, z: 0 };
       stickBase.style.display = "none";
     }
   }
@@ -221,47 +221,49 @@ rightZone.addEventListener("touchend", e => {
   }
 });
 
-document.getElementById("btn-jump").addEventListener("touchstart", e => {
-  e.preventDefault();
+function doJump() {
   if (player.onGround) {
     player.vel.y = 0.24;
     player.onGround = false;
   }
-});
+}
 
-document.getElementById("btn-fire").addEventListener("touchstart", e => {
-  e.preventDefault();
-  shoot();
-});
+document.getElementById("btn-jump").addEventListener("touchstart", e => { e.preventDefault(); doJump(); });
+document.getElementById("btn-jump").addEventListener("click", doJump);
 
-// メインループ
+document.getElementById("btn-fire").addEventListener("touchstart", e => { e.preventDefault(); shoot(); });
+document.getElementById("btn-fire").addEventListener("click", shoot);
+
 let netTick = 0;
 function animate() {
   requestAnimationFrame(animate);
 
-  // 移動計算
-  const speed = 0.13;
+  const pcX = (typeof moveVec !== "undefined") ? moveVec.x : 0;
+  const pcZ = (typeof moveVec !== "undefined") ? moveVec.z : 0;
+  let moveX = touchMoveVec.x + pcX;
+  let moveZ = touchMoveVec.z + pcZ;
+  const len = Math.hypot(moveX, moveZ);
+  if (len > 1) { moveX /= len; moveZ /= len; }
+
+  const speed = 0.14;
   const sin = Math.sin(player.yaw);
   const cos = Math.cos(player.yaw);
-  player.vel.x = (moveVec.x * cos + moveVec.z * sin) * speed;
-  player.vel.z = (-moveVec.x * sin + moveVec.z * cos) * speed;
-  player.vel.y -= 0.013; // 重力
+  player.vel.x = (moveX * cos + moveZ * sin) * speed;
+  player.vel.z = (-moveX * sin + moveZ * cos) * speed;
+  player.vel.y -= 0.013;
 
   player.onGround = resolvePlayerCollision(player.pos, player.vel, player.radius, player.height);
 
-  // カメラ同期
   camera.position.set(player.pos.x, player.pos.y + 1.5, player.pos.z);
   camera.rotation.order = "YXZ";
   camera.rotation.y = player.yaw;
   camera.rotation.x = player.pitch;
 
-  // 通信同期（約20fpsで座標送信）
   netTick++;
   if (isOnline && netTick % 3 === 0) {
     sendNet({ type: "pos", x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw });
   }
 
-  // 弾丸の移動・命中判定
   for (let i = bullets.length - 1; i >= 0; i--) {
     const b = bullets[i];
     b.mesh.position.add(b.vel);
@@ -269,10 +271,9 @@ function animate() {
 
     let hit = checkBulletHitWall(b.mesh.position);
 
-    // 1人練習用の的に命中
     if (!hit && b.isMine && !isOnline) {
       for (let j = targets.length - 1; j >= 0; j--) {
-        if (b.mesh.position.distanceTo(targets[j].position) < 0.85) {
+        if (b.mesh.position.distanceTo(targets[j].position) < 0.9) {
           hit = true;
           scene.remove(targets[j]);
           targets.splice(j, 1);
@@ -284,7 +285,6 @@ function animate() {
       }
     }
 
-    // オンラインの敵アバターに命中
     if (!hit && b.isMine && isOnline && enemyGroup.visible) {
       const eCenter = enemyGroup.position.clone().add(new THREE.Vector3(0, 0.9, 0));
       if (b.mesh.position.distanceTo(eCenter) < 0.75) {
