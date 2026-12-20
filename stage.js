@@ -20,14 +20,14 @@ function addBlock(scene, x, y, z, w, h, d, color) {
   return mesh;
 }
 
-// 滑らかな斜めスロープ（坂道）を追加する関数
+// 床と隙間なく密着する斜めスロープ生成関数（階段なし）
 function addRamp(scene, x1, y1, z1, x2, y2, z2, width, color) {
   const dx = x2 - x1;
   const dy = y2 - y1;
   const dz = z2 - z1;
   const horizLen = Math.hypot(dx, dz);
-  const slopeLen = Math.hypot(horizLen, dy);
-  const thick = 0.4;
+  const slopeLen = Math.hypot(horizLen, dy) + 0.5; // 端を床に差し込んで隙間を消す
+  const thick = 0.6;
 
   const isX = Math.abs(dx) > Math.abs(dz);
   const geo = isX
@@ -36,14 +36,19 @@ function addRamp(scene, x1, y1, z1, x2, y2, z2, width, color) {
   const mat = new THREE.MeshLambertMaterial({ color });
   const mesh = new THREE.Mesh(geo, mat);
 
+  // 坂の表面が(x1,y1,z1)〜(x2,y2,z2)のラインとぴったり一致するよう中心を配置
   mesh.position.set((x1 + x2) / 2, (y1 + y2) / 2 - thick / 2, (z1 + z2) / 2);
+
   const angle = Math.atan2(dy, horizLen);
-  if (isX) mesh.rotation.z = dx > 0 ? angle : -angle;
-  else mesh.rotation.x = dz > 0 ? -angle : angle;
+  if (isX) {
+    mesh.rotation.z = dx > 0 ? angle : -angle;
+  } else {
+    mesh.rotation.x = dz > 0 ? -angle : angle;
+  }
 
   scene.add(mesh);
   const edges = new THREE.EdgesGeometry(geo);
-  mesh.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25 })));
+  mesh.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.3 })));
 
   ramps.push({ x1, y1, z1, x2, y2, z2, width, isX });
 }
@@ -73,17 +78,17 @@ function buildArena(scene) {
   addBlock(scene,  11, -2.5,  11, 1.5, 3.0, 4.0, 0x5e81ac);
 
   // ==========================================
-  // 2. 1階（1F: y = 0）の床（上のフチを戻し、スロープ部分だけ開口）
+  // 2. 1階（1F: y = 0）の床（東西2か所のスロープ穴と隙間ゼロで接続）
   // ==========================================
-  addBlock(scene, 0, -0.5, -12, 36, 1, 12, 0x5b8c5a); // 北側エリア(z=-6〜-18)
-  addBlock(scene, 0, -0.5,  12, 36, 1, 12, 0x5b8c5a); // 南側エリア(z=6〜18)
-  addBlock(scene, 0, -0.5,   0, 24, 1, 12, 0x5b8c5a); // 中央エリア(x=-12〜12)
-  // 西側スロープ穴(x=-12〜-18, z=-6〜6) と 東側スロープ穴(x=12〜18, z=-6〜6)
+  addBlock(scene, 0, -0.5, -12, 36, 1, 12, 0x5b8c5a); // 北側(z=-6〜-18)
+  addBlock(scene, 0, -0.5,  12, 36, 1, 12, 0x5b8c5a); // 南側(z=6〜18)
+  addBlock(scene, 0, -0.5,   0, 24, 1, 12, 0x5b8c5a); // 中央(x=-12〜12)
+  // 開口部：西側(x=-12〜-18, z=-6〜6) / 東側(x=12〜18, z=-6〜6) → 幅6.0m・長さ12.0m
 
-  // 地下(-4) → 1階(0) スロープ①：西側（南z=5.5 → 北z=-5.8）
-  addRamp(scene, -15, -4, 5.5, -15, 0, -5.8, 5.6, 0xd08770);
-  // 地下(-4) → 1階(0) スロープ②：東側（北z=-5.5 → 南z=5.8）
-  addRamp(scene, 15, -4, -5.5, 15, 0, 5.8, 5.6, 0xd08770);
+  // 地下(-4) → 1階(0) スロープ①：西側（z=6.2 → z=-6.2、幅6.0で完全に隙間なし）
+  addRamp(scene, -15, -4, 6.2, -15, 0, -6.2, 6.0, 0xe07a5f);
+  // 地下(-4) → 1階(0) スロープ②：東側（z=-6.2 → z=6.2、幅6.0で完全に隙間なし）
+  addRamp(scene, 15, -4, -6.2, 15, 0, 6.2, 6.0, 0xe07a5f);
 
   // 1階の障害物（全身が隠れる高さ2.2m〜2.8m）
   addBlock(scene, -6, 1.2, -11, 2.5, 2.4, 2.5, 0xa3be8c);
@@ -97,17 +102,17 @@ function buildArena(scene) {
   addBlock(scene,  0, 1.4,   0, 2.4, 2.8, 2.4, 0x8fbcbb);
 
   // ==========================================
-  // 3. 2階（2F・屋上: y = 4）の床（上のフチを戻し、スロープ部分だけ開口）
+  // 3. 2階（2F・屋上: y = 4）の床（南北2か所のスロープ穴と隙間ゼロで接続）
   // ==========================================
-  addBlock(scene, -12, 3.5, 0, 12, 1, 36, 0x8fbcbb);  // 西側デッキ(x=-6〜-18)
-  addBlock(scene,  12, 3.5, 0, 12, 1, 36, 0x8fbcbb);  // 東側デッキ(x=6〜18)
-  addBlock(scene,   0, 3.5, 0, 12, 1, 24, 0x8fbcbb);  // 中央デッキ(z=-12〜12)
-  // 北側スロープ穴(x=-6〜6, z=-12〜-18) と 南側スロープ穴(x=-6〜6, z=12〜18)
+  addBlock(scene, -12, 3.5, 0, 12, 1, 36, 0x8fbcbb);  // 西側(x=-6〜-18)
+  addBlock(scene,  12, 3.5, 0, 12, 1, 36, 0x8fbcbb);  // 東側(x=6〜18)
+  addBlock(scene,   0, 3.5, 0, 12, 1, 24, 0x8fbcbb);  // 中央(z=-12〜12)
+  // 開口部：北側(x=-6〜6, z=-12〜-18) / 南側(x=-6〜6, z=12〜18) → 幅6.0m・長さ12.0m
 
-  // 1階(0) → 2階(4) スロープ①：北側（西x=-5.5 → 東x=5.8）
-  addRamp(scene, -5.5, 0, -15, 5.8, 4, -15, 5.6, 0xebcb8b);
-  // 1階(0) → 2階(4) スロープ②：南側（東x=5.5 → 西x=-5.8）
-  addRamp(scene, 5.5, 0, 15, -5.8, 4, 15, 5.6, 0xebcb8b);
+  // 1階(0) → 2階(4) スロープ①：北側（x=-6.2 → x=6.2、幅6.0で完全に隙間なし）
+  addRamp(scene, -6.2, 0, -15, 6.2, 4, -15, 6.0, 0xf2cc8f);
+  // 1階(0) → 2階(4) スロープ②：南側（x=6.2 → x=-6.2、幅6.0で完全に隙間なし）
+  addRamp(scene, 6.2, 0, 15, -6.2, 4, 15, 6.0, 0xf2cc8f);
 
   // 2階の障害物（全身が隠れる高さ2.2m〜2.5m）
   addBlock(scene, -5, 5.1, -4, 1.2, 2.2, 6.0, 0x5e81ac);
@@ -119,30 +124,29 @@ function buildArena(scene) {
   addBlock(scene,   0, 5.1,   0, 2.6, 2.2, 2.6, 0xd08770);
 }
 
-// スロープの現在の高さ（Y）を計算
 function getRampY(px, py, pz) {
   let maxRampY = null;
   for (const r of ramps) {
     if (r.isX) {
-      if (Math.abs(pz - r.z1) <= r.width / 2) {
-        const minX = Math.min(r.x1, r.x2) - 0.3;
-        const maxX = Math.max(r.x1, r.x2) + 0.3;
+      if (Math.abs(pz - r.z1) <= r.width / 2 + 0.1) {
+        const minX = Math.min(r.x1, r.x2);
+        const maxX = Math.max(r.x1, r.x2);
         if (px >= minX && px <= maxX) {
           const t = Math.max(0, Math.min(1, (px - r.x1) / (r.x2 - r.x1)));
           const ry = r.y1 + (r.y2 - r.y1) * t;
-          if (py >= ry - 1.2 && py <= ry + 0.8) {
+          if (py >= ry - 1.5 && py <= ry + 1.0) {
             if (maxRampY === null || ry > maxRampY) maxRampY = ry;
           }
         }
       }
     } else {
-      if (Math.abs(px - r.x1) <= r.width / 2) {
-        const minZ = Math.min(r.z1, r.z2) - 0.3;
-        const maxZ = Math.max(r.z1, r.z2) + 0.3;
+      if (Math.abs(px - r.x1) <= r.width / 2 + 0.1) {
+        const minZ = Math.min(r.z1, r.z2);
+        const maxZ = Math.max(r.z1, r.z2);
         if (pz >= minZ && pz <= maxZ) {
           const t = Math.max(0, Math.min(1, (pz - r.z1) / (r.z2 - r.z1)));
           const ry = r.y1 + (r.y2 - r.y1) * t;
-          if (py >= ry - 1.2 && py <= ry + 0.8) {
+          if (py >= ry - 1.5 && py <= ry + 1.0) {
             if (maxRampY === null || ry > maxRampY) maxRampY = ry;
           }
         }
@@ -152,16 +156,13 @@ function getRampY(px, py, pz) {
   return maxRampY;
 }
 
-// スロープ＋ブロックの当たり判定
 function resolvePlayerCollision(pos, vel, radius, height) {
   let onGround = false;
-
-  // スロープ上の移動中は床のフチへの横ぶつかりを緩和
   const onRampNow = getRampY(pos.x, pos.y, pos.z) !== null;
 
   pos.x += vel.x;
   for (const b of colliders) {
-    if (onRampNow && b.maxY - pos.y <= 0.45 && b.maxY - pos.y >= -0.2) continue;
+    if (onRampNow && b.maxY - pos.y <= 0.55 && b.maxY - pos.y >= -0.35) continue;
     if (pos.y < b.maxY - 0.05 && pos.y + height > b.minY + 0.05 &&
         pos.z + radius > b.minZ && pos.z - radius < b.maxZ &&
         pos.x + radius > b.minX && pos.x - radius < b.maxX) {
@@ -172,7 +173,7 @@ function resolvePlayerCollision(pos, vel, radius, height) {
 
   pos.z += vel.z;
   for (const b of colliders) {
-    if (onRampNow && b.maxY - pos.y <= 0.45 && b.maxY - pos.y >= -0.2) continue;
+    if (onRampNow && b.maxY - pos.y <= 0.55 && b.maxY - pos.y >= -0.35) continue;
     if (pos.y < b.maxY - 0.05 && pos.y + height > b.minY + 0.05 &&
         pos.x + radius > b.minX && pos.x - radius < b.maxX &&
         pos.z + radius > b.minZ && pos.z - radius < b.maxZ) {
@@ -183,15 +184,13 @@ function resolvePlayerCollision(pos, vel, radius, height) {
 
   pos.y += vel.y;
 
-  // スロープへの滑らかな吸着判定
   const rampY = getRampY(pos.x, pos.y, pos.z);
-  if (rampY !== null && vel.y <= 0.05 && pos.y <= rampY + 0.25) {
+  if (rampY !== null && vel.y <= 0.05 && pos.y <= rampY + 0.35) {
     pos.y = rampY;
     vel.y = 0;
     onGround = true;
   }
 
-  // 通常の床・天井判定
   for (const b of colliders) {
     if (pos.x + radius > b.minX && pos.x - radius < b.maxX &&
         pos.z + radius > b.minZ && pos.z - radius < b.maxZ) {
@@ -218,7 +217,7 @@ function checkBulletHitWall(p) {
   }
   for (const r of ramps) {
     const ry = getRampY(p.x, p.y, p.z);
-    if (ry !== null && p.y <= ry && p.y >= ry - 0.5) return true;
+    if (ry !== null && p.y <= ry && p.y >= ry - 0.6) return true;
   }
   return false;
 }
