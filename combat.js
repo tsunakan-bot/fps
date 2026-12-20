@@ -1,0 +1,146 @@
+const bullets = [];
+function spawnBullet(origin, dir, isMine) {
+  const b = new THREE.Mesh(
+    new THREE.SphereGeometry(0.14, 6, 6),
+    new THREE.MeshBasicMaterial({ color: isMine ? 0x00ffcc : 0xff5555 })
+  );
+  b.position.copy(origin);
+  scene.add(b);
+  bullets.push({ mesh: b, vel: dir.clone().multiplyScalar(0.95), isMine, life: 70 });
+}
+
+function shoot() {
+  if (!matchStarted) return;
+  const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, "YXZ"));
+  const origin = player.pos.clone().add(new THREE.Vector3(0, 1.45, 0)).add(dir.clone().multiplyScalar(0.6));
+  spawnBullet(origin, dir, true);
+  sendNet({ type: "shoot", x: origin.x, y: origin.y, z: origin.z, dx: dir.x, dy: dir.y, dz: dir.z });
+}
+
+function doJump() {
+  if (player.onGround) {
+    player.vel.y = 0.24;
+    player.onGround = false;
+  }
+}
+
+document.getElementById("btn-jump").addEventListener("touchstart", e => { e.preventDefault(); doJump(); });
+document.getElementById("btn-jump").addEventListener("click", doJump);
+document.getElementById("btn-fire").addEventListener("touchstart", e => { e.preventDefault(); shoot(); });
+document.getElementById("btn-fire").addEventListener("click", shoot);
+
+const keys = {};
+let pcMoveVec = { x: 0, z: 0 };
+window.addEventListener("keydown", e => {
+  keys[e.code] = true;
+  if (e.code === "Space" && document.getElementById("lobby").style.display === "none") doJump();
+  if (e.code === "Enter" && document.getElementById("lobby").style.display === "none") shoot();
+});
+window.addEventListener("keyup", e => { keys[e.code] = false; });
+
+document.getElementById("touch-layer").addEventListener("mousedown", e => {
+  if (document.getElementById("lobby").style.display !== "none") return;
+  if (document.pointerLockElement !== canvas) {
+    if (canvas.requestPointerLock) canvas.requestPointerLock();
+  } else if (e.button === 0) {
+    shoot();
+  }
+});
+
+window.addEventListener("mousemove", e => {
+  if (document.pointerLockElement === canvas) {
+    player.yaw -= e.movementX * 0.0025;
+    player.pitch = Math.max(-1.3, Math.min(1.3, player.pitch - e.movementY * 0.0022));
+  }
+});
+
+let netTick = 0;
+function animate() {
+  requestAnimationFrame(animate);
+
+  let kx = 0, kz = 0;
+  if (document.getElementById("lobby").style.display === "none") {
+    if (keys["KeyW"]) kz -= 1;
+    if (keys["KeyS"]) kz += 1;
+    if (keys["KeyA"]) kx -= 1;
+    if (keys["KeyD"]) kx += 1;
+    if (keys["ArrowLeft"])  player.yaw += 0.04;
+    if (keys["ArrowRight"]) player.yaw -= 0.04;
+    if (keys["ArrowUp"])    player.pitch = Math.min(1.3, player.pitch + 0.03);
+    if (keys["ArrowDown"])  player.pitch = Math.max(-1.3, player.pitch - 0.03);
+  }
+  pcMoveVec.x = kx;
+  pcMoveVec.z = kz;
+
+  let moveX = touchMoveVec.x + pcMoveVec.x;
+  let moveZ = touchMoveVec.z + pcMoveVec.z;
+  const len = Math.hypot(moveX, moveZ);
+  if (len > 1) { moveX /= len; moveZ /= len; }
+
+  const speed = 0.14;
+  const sin = Math.sin(player.yaw);
+  const cos = Math.cos(player.yaw);
+  player.vel.x = (moveX * cos + moveZ * sin) * speed;
+  player.vel.z = (-moveX * sin + moveZ * cos) * speed;
+  player.vel.y -= 0.013;
+
+  player.onGround = resolvePlayerCollision(player.pos, player.vel, player.radius, player.height);
+
+  camera.position.set(player.pos.x, player.pos.y + 1.5, player.pos.z);
+  camera.rotation.order = "YXZ";
+  camera.rotation.y = player.yaw;
+  camera.rotation.x = player.pitch;
+
+  netTick++;
+  if (isOnline && matchStarted && netTick % 3 === 0) {
+    sendNet({ type: "pos", x: player.pos.x, y: player.pos.y, z: player.pos.z, yaw: player.yaw });
+  }
+
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    const b = bullets[i];
+    b.mesh.position.add(b.vel);
+    b.life--;
+
+    let hit = checkBulletHitWall(b.mesh.position);
+
+    if (!hit && b.isMine && !isOnline) {
+      for (let j = targets.length - 1; j >= 0; j--) {
+        if (b.mesh.position.distanceTo(targets[j].position) < 0.9) {
+          hit = true;
+          scene.remove(targets[j]);
+          targets.splice(j, 1);
+          addMyScore();
+          showBanner("ターゲット撃破！");
+          if (targets.length === 0) spawnSoloTargets();
+          break;
+        }
+      }
+    }
+
+    if (!hit && b.isMine && isOnline && matchStarted && enemyGroup.visible) {
+      const eCenter = enemyGroup.position.clone().add(new THREE.Vector3(0, 0.9, 0));
+      if (b.mesh.position.distanceTo(eCenter) < 0.75) {
+        hit = true;
+        sendNet({ type: "hit", dmg: 20 });
+        showBanner("HIT! ハート -2個");
+      }
+    }
+
+    if (hit || b.life <= 0) {
+      scene.remove(b.mesh);
+      bullets.splice(i, 1);
+    }
+  }
+
+  updateEnemyTagScreenPos();
+  updateHUD();
+  renderer.render(scene, camera);
+}
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+animate();
