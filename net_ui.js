@@ -1,3 +1,6 @@
+const WEAPON_LABELS = ["⚖️標準", "⚡連射", "🎯狙撃"];
+const COLOR_HEX = ["#e74c3c", "#3498db", "#2ecc71", "#9b59b6"];
+
 function enterWaitingRoom(roomNum) {
   document.getElementById("winner-overlay").style.display = "none";
   document.getElementById("lobby").style.display = "flex";
@@ -5,8 +8,40 @@ function enterWaitingRoom(roomNum) {
   document.getElementById("lobby-wait").style.display = "block";
   document.getElementById("wait-name-input").value = player.name === "PLAYER" ? "" : player.name;
   document.getElementById("chat-log").innerHTML = "";
-  appendChat("システム", `部屋ID「${roomNum}」に入室しました（10キル先取）`, "#2ecc71");
+  appendChat("システム", `部屋ID「${roomNum}」に入室（10キル先取）`, "#2ecc71");
+  syncMyProfile();
+}
+
+function syncMyProfile() {
+  for (let i = 0; i < 3; i++) {
+    const b = document.getElementById("wpn-" + i);
+    if (b) b.style.background = (player.weaponIdx === i) ? "#27ae60" : "#34495e";
+  }
+  for (let i = 0; i < 4; i++) {
+    const c = document.getElementById("col-" + i);
+    if (c) c.style.border = (player.colorIdx === i) ? "2px solid #fff" : "1px solid #555";
+  }
+  if (isHost && roomPlayers[myPeerId]) {
+    roomPlayers[myPeerId].name = player.name;
+    roomPlayers[myPeerId].colorIdx = player.colorIdx;
+    roomPlayers[myPeerId].weaponIdx = player.weaponIdx;
+    broadcastState();
+  } else {
+    sendNet({ type: "profile", name: player.name, colorIdx: player.colorIdx, weaponIdx: player.weaponIdx });
+  }
   updateWaitingUI();
+  updateHUD();
+}
+
+function selectWeapon(idx) {
+  player.weaponIdx = idx;
+  applyWeaponStats();
+  syncMyProfile();
+}
+
+function selectColor(idx) {
+  player.colorIdx = idx;
+  syncMyProfile();
 }
 
 function updateNameInWait() {
@@ -14,13 +49,13 @@ function updateNameInWait() {
   player.name = raw || "PLAYER";
   localStorage.setItem(NAME_SAVE_KEY, player.name);
   document.getElementById("player-name-input").value = player.name === "PLAYER" ? "" : player.name;
-  if (isHost && roomPlayers[myPeerId]) {
-    roomPlayers[myPeerId].name = player.name;
-    broadcastState();
-  } else {
-    sendNet({ type: "hello", name: player.name });
-  }
-  updateHUD();
+  syncMyProfile();
+}
+
+function sendQuickChat(msg) {
+  appendChat(player.name, msg, "#f1c40f");
+  if (isHost) broadcast({ type: "chat", sender: player.name, text: msg });
+  else sendNet({ type: "chat", text: msg });
 }
 
 function sendChat() {
@@ -28,9 +63,7 @@ function sendChat() {
   const text = input.value.trim();
   if (!text) return;
   input.value = "";
-  appendChat(player.name, text, "#f1c40f");
-  if (isHost) broadcast({ type: "chat", sender: player.name, text });
-  else sendNet({ type: "chat", text });
+  sendQuickChat(text);
 }
 
 function appendChat(sender, text, color) {
@@ -57,7 +90,10 @@ function updateWaitingUI() {
     const row = document.createElement("div");
     row.className = "wait-row";
     const isMe = id === myPeerId;
-    row.innerHTML = `<span style="font-weight:bold; color:${isMe ? "#f1c40f" : "#5dade2"}">${escapeHtml(p.name)}${isMe ? " (自分)" : ""}</span>
+    const dotColor = COLOR_HEX[(p.colorIdx ?? 0) % 4];
+    const wLabel = WEAPON_LABELS[(p.weaponIdx ?? 0) % 3];
+    row.innerHTML = `<span style="font-weight:bold; color:${isMe ? "#f1c40f" : "#5dade2"}">
+      <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${dotColor};margin-right:4px;"></span>${escapeHtml(p.name)} <small style="color:#ccc;">[${wLabel}]</small></span>
       <span class="badge ${p.ready ? "ok" : "wait"}">${p.ready ? "準備OK！" : "準備中…"}</span>`;
     list.appendChild(row);
   });
