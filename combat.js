@@ -1,47 +1,44 @@
 const bullets = [];
-function spawnBullet(origin, dir, isMine, ownerId = "") {
+function spawnBullet(origin, dir, isMine, ownerId = "", speed = 0.95, dmg = 20) {
   const b = new THREE.Mesh(
     new THREE.SphereGeometry(0.14, 6, 6),
     new THREE.MeshBasicMaterial({ color: isMine ? 0x00ffcc : 0xff5555 })
   );
   b.position.copy(origin);
   scene.add(b);
-  bullets.push({ mesh: b, vel: dir.clone().multiplyScalar(0.95), isMine, ownerId, life: 70 });
+  bullets.push({ mesh: b, vel: dir.clone().multiplyScalar(speed), isMine, ownerId, dmg, life: 75 });
 }
 
 let reloadTimer = null;
 function startReload() {
-  if (!matchStarted || player.isReloading || player.ammo >= MAX_AMMO) return;
+  if (!matchStarted || player.isReloading || player.ammo >= player.maxAmmo) return;
+  const w = WEAPONS[player.weaponIdx] || WEAPONS[0];
   player.isReloading = true;
   updateHUD();
-  showBanner("🔄 リロード中...");
+  showBanner(`🔄 リロード中... (${(w.reloadMs / 1000).toFixed(1)}秒)`);
   clearTimeout(reloadTimer);
   reloadTimer = setTimeout(() => {
-    player.ammo = MAX_AMMO;
+    player.ammo = player.maxAmmo;
     player.isReloading = false;
     updateHUD();
     showBanner("✅ リロード完了！");
-  }, 1400);
+  }, w.reloadMs);
 }
 
 function shoot() {
   if (!matchStarted || player.isReloading) return;
-  if (player.ammo <= 0) {
-    startReload();
-    return;
-  }
+  if (player.ammo <= 0) { startReload(); return; }
 
+  const w = WEAPONS[player.weaponIdx] || WEAPONS[0];
   player.ammo--;
   updateHUD();
 
   const dir = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(player.pitch, player.yaw, 0, "YXZ"));
   const origin = player.pos.clone().add(new THREE.Vector3(0, 1.45, 0)).add(dir.clone().multiplyScalar(0.6));
-  spawnBullet(origin, dir, true, myPeerId);
+  spawnBullet(origin, dir, true, myPeerId, w.speed, w.dmg);
   sendNet({ type: "shoot", x: origin.x, y: origin.y, z: origin.z, dx: dir.x, dy: dir.y, dz: dir.z });
 
-  if (player.ammo <= 0) {
-    startReload();
-  }
+  if (player.ammo <= 0) startReload();
 }
 
 function doJump() {
@@ -164,11 +161,11 @@ function animate() {
           hit = true;
           const targetName = roomPlayers[targetId]?.name || "相手";
           if (isHost) {
-            if (clientConns[targetId]) clientConns[targetId].send({ type: "hit", dmg: 20, from: myPeerId });
+            if (clientConns[targetId]) clientConns[targetId].send({ type: "hit", dmg: b.dmg, from: myPeerId });
           } else {
-            sendNet({ type: "hit", targetId, dmg: 20 });
+            sendNet({ type: "hit", targetId, dmg: b.dmg });
           }
-          showBanner(`${targetName} にHIT! ハート -2個`);
+          showBanner(`${targetName} にHIT! ハート -${b.dmg / 10}個`);
           break;
         }
       }
