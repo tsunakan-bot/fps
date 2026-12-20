@@ -6,7 +6,9 @@ const StageManager = {
   stages: [],
   currentIndex: 0,
   register(stageObj) {
-    this.stages.push(stageObj);
+    if (!this.stages.some(s => s.name === stageObj.name)) {
+      this.stages.push(stageObj);
+    }
   },
   getCurrent() {
     return this.stages[this.currentIndex] || this.stages[0];
@@ -24,6 +26,10 @@ const StageManager = {
       scene.fog = new THREE.Fog(st.skyColor || 0x1b263b, 18, 52);
       st.build(scene);
     }
+  },
+  loadByName(scene, stageName) {
+    const foundIdx = this.stages.findIndex(s => s.name === stageName);
+    this.load(scene, foundIdx >= 0 ? foundIdx : 0);
   }
 };
 
