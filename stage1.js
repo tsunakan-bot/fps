@@ -1,5 +1,5 @@
 StageManager.register({
-  name: "🏢 3層アリーナ",
+  name: "🏢 3層立体ラボ",
   skyColor: 0x1b263b,
   jumpPower: 0.24,
   spawns: [
