@@ -1,4 +1,4 @@
-const WEAPON_LABELS = ["⚖️標準", "⚡連射", "🎯狙撃"];
+const WEAPON_LABELS = ["🔵標準レーザー", "⚡高頻度パルス", "🔴収束ビーム"];
 const COLOR_HEX = ["#e74c3c", "#3498db", "#2ecc71", "#9b59b6"];
 
 function voteStage(stageName) {
@@ -16,7 +16,7 @@ function enterWaitingRoom(roomNum) {
   document.getElementById("lobby-setup").style.display = "none";
   document.getElementById("lobby-wait").style.display = "block";
   document.getElementById("chat-log").innerHTML = "";
-  appendChat("システム", `部屋ID「${roomNum}」に入室（投票でステージ決定！）`, "#2ecc71");
+  appendChat("システム", `実験室ID「${roomNum}」に入室（投票で実験環境を決定！）`, "#2ecc71");
   syncMyProfile();
 }
 
@@ -93,7 +93,7 @@ function updateWaitingUI() {
   const list = document.getElementById("wait-player-list");
   if (!list) return;
   const entries = Object.entries(roomPlayers);
-  document.getElementById("wait-room-title").textContent = `⚔️ 対戦待機ルーム（${entries.length}/${MAX_PLAYERS}人）`;
+  document.getElementById("wait-room-title").textContent = `🔬 実験準備室（${entries.length}/${MAX_PLAYERS}人）`;
   list.innerHTML = "";
   entries.forEach(([id, p]) => {
     const row = document.createElement("div");
@@ -102,7 +102,7 @@ function updateWaitingUI() {
     const dotColor = COLOR_HEX.at((p.colorIdx ?? 0) % 4);
     const wLabel = WEAPON_LABELS.at((p.weaponIdx ?? 0) % 3);
     const isFighting = roomMatchActive && p.inBattle;
-    const badgeText = isFighting ? "⚔️ 戦闘中" : (p.ready ? "準備OK！" : "準備中…");
+    const badgeText = isFighting ? "🔬 観測中" : (p.ready ? "準備完了！" : "準備中…");
     const badgeClass = (isFighting || p.ready) ? "ok" : "wait";
     row.innerHTML = `<span style="font-weight:bold; color:${isMe ? "#f1c40f" : "#5dade2"}">
       <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${dotColor};margin-right:4px;"></span>${escapeHtml(p.name)} <small style="color:#ccc;">[${wLabel}]</small></span>
@@ -114,7 +114,7 @@ function updateWaitingUI() {
   const btn = document.getElementById("btn-ready");
   if (me && btn) {
     btn.style.display = (isOnline && roomMatchActive) ? "none" : "block";
-    btn.textContent = me.ready ? "キャンセル（準備解除）" : "スタート（準備完了）";
+    btn.textContent = me.ready ? "キャンセル（準備解除）" : "実験開始（準備完了）";
     btn.style.background = me.ready ? "#d35400" : "#27ae60";
   }
 }
