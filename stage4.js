@@ -1,5 +1,5 @@
 StageManager.register({
-  name: "🏛️ 古代の神殿",
+  name: "🏛️ 音響力学ドーム",
   skyColor: 0x3b2f23,
   jumpPower: 0.24,
   spawns: [
