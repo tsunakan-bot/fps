@@ -1,5 +1,5 @@
 StageManager.register({
-  name: "🏙️ 迷路市街地",
+  name: "🪞 光路迷宮室",
   skyColor: 0x2c1e16,
   jumpPower: 0.24,
   spawns: [
