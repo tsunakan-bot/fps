@@ -21,7 +21,7 @@ function getOrCreateEnemy(id, info) {
 
   const tagEl = document.createElement("div");
   tagEl.style.cssText = "position:absolute;transform:translate(-50%,-100%);background:rgba(0,0,0,0.65);color:#fff;border:1px solid rgba(255,255,255,0.4);padding:2px 8px;border-radius:4px;font-size:12px;font-weight:bold;pointer-events:none;display:none;z-index:7;white-space:nowrap;";
-  tagEl.textContent = info?.name || "PLAYER";
+  tagEl.textContent = info?.name || "RESEARCHER";
   document.getElementById("enemy-tags-layer").appendChild(tagEl);
 
   enemyAvatars[id] = { group, tagEl, bodyMat };
@@ -95,17 +95,17 @@ function spawnSoloTargets() {
 function takeDamage(dmg, killerId) {
   if (!matchStarted) return;
   player.hp = Math.max(0, player.hp - dmg); updateHUD();
-  showBanner(`被弾！ ハート -${dmg / 10}個`);
+  showBanner(`レーザー受光！ シールド -${dmg}%`);
   if (player.hp <= 0) {
     if (isHost) {
       if (roomPlayers[killerId]) roomPlayers[killerId].score++;
-      const kName = roomPlayers[killerId]?.name || "誰か";
-      showBanner(`${kName} に倒された！`);
-      broadcast({ type: "sys_banner", text: `${kName} が ${player.name} を倒した！` });
+      const kName = roomPlayers[killerId]?.name || "研究員";
+      showBanner(`${kName} がデータ取得！`);
+      broadcast({ type: "sys_banner", text: `${kName} が ${player.name} の観測完了！` });
       broadcastState(); checkWinner();
     } else {
       sendNet({ type: "kill", killerId });
-      showBanner("やられた！リスポーンします");
+      showBanner("シールド再起動！初期位置へ移動");
     }
     respawnPlayer();
   }
@@ -114,11 +114,11 @@ function takeDamage(dmg, killerId) {
 function showWinnerScreen(winnerName, playersSnapshot) {
   matchStarted = false;
   if (document.pointerLockElement) document.exitPointerLock();
-  document.getElementById("winner-name").textContent = `${winnerName} 優勝！`;
+  document.getElementById("winner-name").textContent = `${winnerName} 観測完了！`;
   const sorted = Object.values(playersSnapshot).sort((a, b) => b.score - a.score);
   document.getElementById("winner-scores").innerHTML = sorted.map((p, idx) =>
     `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #2c3e50;">
-      <span>${idx === 0 ? "👑" : `${idx + 1}位`} ${escapeHtml(p.name)}</span><strong>${p.score} キル</strong>
+      <span>${idx === 0 ? "🏅" : `${idx + 1}位`} ${escapeHtml(p.name)}</span><strong>${p.score} pt</strong>
     </div>`
   ).join("");
   document.getElementById("winner-overlay").style.display = "flex";
@@ -153,7 +153,7 @@ function startSolo(stageIdx = 0) {
   document.getElementById("winner-overlay").style.display = "none";
   document.getElementById("lobby").style.display = "none";
   resetMatch(); spawnSoloTargets();
-  showBanner(`${player.name}：【${StageManager.getCurrent()?.name}】練習開始！`);
+  showBanner(`${player.name}：【${StageManager.getCurrent()?.name}】実験開始！`);
 }
 
 function openLobby() {
@@ -170,12 +170,12 @@ function openLobby() {
 function updateHUD() {
   document.getElementById("my-name-hud").textContent = player.name;
   const full = Math.ceil(player.hp / 10);
-  document.getElementById("hearts-box").textContent = "❤️".repeat(full) + "🖤".repeat(Math.max(0, 10 - full));
+  document.getElementById("hearts-box").textContent = "🔋".repeat(full) + "🪫".repeat(Math.max(0, 10 - full));
 
   const w = WEAPONS.at(player.weaponIdx) || WEAPONS.at(0);
   const ammoEl = document.getElementById("ammo-text");
   if (player.isReloading) {
-    ammoEl.textContent = "🔄 リロード中...";
+    ammoEl.textContent = "⚡ エネルギー充填中...";
     ammoEl.style.color = "#f39c12";
   } else {
     ammoEl.textContent = `${w.name} ${player.ammo} / ${player.maxAmmo}`;
@@ -183,7 +183,7 @@ function updateHUD() {
   }
 
   if (isOnline) {
-    document.getElementById("score-text").textContent = Object.values(roomPlayers).sort((a,b)=>b.score-a.score).map(p=>`${p.name}:${p.score}`).join(" / ") || "0";
+    document.getElementById("score-text").textContent = Object.values(roomPlayers).sort((a,b)=>b.score-a.score).map(p=>`${p.name}:${p.score}`).join(" / ") || "0pt";
   } else {
     document.getElementById("score-text").textContent = `${player.name}: ${player.soloScore}pt`;
   }
