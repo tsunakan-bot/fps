@@ -1,5 +1,5 @@
 StageManager.register({
-  name: "🚀 宇宙ステーション",
+  name: "🪐 低重力モジュール",
   skyColor: 0x050814,
   jumpPower: 0.36,
   spawns: [
