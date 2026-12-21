@@ -15,13 +15,13 @@ function startReload() {
   const w = WEAPONS.at(player.weaponIdx) || WEAPONS.at(0);
   player.isReloading = true;
   updateHUD();
-  showBanner(`🔄 リロード中... (${(w.reloadMs / 1000).toFixed(1)}秒)`);
+  showBanner(`⚡ エネルギー充填中... (${(w.reloadMs / 1000).toFixed(1)}秒)`);
   clearTimeout(reloadTimer);
   reloadTimer = setTimeout(() => {
     player.ammo = player.maxAmmo;
     player.isReloading = false;
     updateHUD();
-    showBanner("✅ リロード完了！");
+    showBanner("✅ 充填完了！");
   }, w.reloadMs);
 }
 
@@ -152,7 +152,7 @@ function animate() {
           scene.remove(targets.at(j));
           targets.splice(j, 1);
           player.soloScore++;
-          showBanner("ターゲット撃破！");
+          showBanner("センサー反応！ +1pt");
           if (targets.length === 0) spawnSoloTargets();
           break;
         }
@@ -165,13 +165,13 @@ function animate() {
         const eCenter = en.group.position.clone().add(new THREE.Vector3(0, 0.9, 0));
         if (b.mesh.position.distanceTo(eCenter) < 0.75) {
           hit = true;
-          const targetName = roomPlayers[targetId]?.name || "相手";
+          const targetName = roomPlayers[targetId]?.name || "研究員";
           if (isHost) {
             if (clientConns[targetId]) clientConns[targetId].send({ type: "hit", dmg: b.dmg, from: myPeerId });
           } else {
             sendNet({ type: "hit", targetId, dmg: b.dmg });
           }
-          showBanner(`${targetName} にHIT! ハート -${b.dmg / 10}個`);
+          showBanner(`${targetName} に照射！ シールド -${b.dmg}%`);
           break;
         }
       }
