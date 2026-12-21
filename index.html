@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>VOXEL 3D FPS - 最大4人対戦</title>
+  <title>3D 光学・力学ラボ - 粒子ビーム実験室</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,15 +15,15 @@
 
   <div id="hud">
     <div class="hud-box">
-      <div id="my-name-hud" style="font-size:11px; color:#f1c40f; margin-bottom:2px;">PLAYER</div>
-      <div id="hearts-box" class="hearts-row">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️</div>
-      <div id="ammo-text" style="font-size:11px; color:#5dade2; margin-top:2px;">🔫 8 / 8</div>
+      <div id="my-name-hud" style="font-size:11px; color:#f1c40f; margin-bottom:2px;">RESEARCHER</div>
+      <div id="hearts-box" class="hearts-row">🔋🔋🔋🔋🔋🔋🔋🔋🔋🔋</div>
+      <div id="ammo-text" style="font-size:11px; color:#5dade2; margin-top:2px;">🔵 標準レーザー 8 / 8</div>
     </div>
     <div class="hud-box" style="text-align:center; max-width:45%;">
-      <div id="score-text" style="font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">SCORE: 0</div>
-      <div id="floor-text" style="font-size:10px; color:#aef;">現在: 1F</div>
+      <div id="score-text" style="font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">DATA: 0pt</div>
+      <div id="floor-text" style="font-size:10px; color:#aef;">階層: 1F</div>
     </div>
-    <button id="btn-lobby" onclick="openLobby()">通信/メニュー</button>
+    <button id="btn-lobby" onclick="openLobby()">通信/ラボメニュー</button>
   </div>
 
   <div id="banner"></div>
@@ -34,41 +34,41 @@
   </div>
 
   <div id="action-btns">
-    <button id="btn-reload">RELOAD</button>
+    <button id="btn-reload">CHARGE</button>
     <button id="btn-jump">JUMP</button>
-    <button id="btn-fire">FIRE</button>
+    <button id="btn-fire">BEAM</button>
   </div>
 
   <div id="roulette-overlay" style="display:none; position:absolute; inset:0; background:rgba(5,10,22,0.92); align-items:center; justify-content:center; padding:16px; z-index:45;">
     <div class="lobby-card" style="border-color:#e67e22;">
       <div id="roulette-icon" style="font-size:44px; margin-bottom:6px;">🎲</div>
-      <div id="roulette-sub" style="font-size:13px; color:#f39c12; font-weight:bold; margin-bottom:8px;">同票のためランダム抽選中...</div>
-      <div id="roulette-slot" style="background:#070b12; border:2px solid #f1c40f; border-radius:10px; padding:16px 10px; font-size:22px; font-weight:bold; color:#fff; margin-bottom:8px;">🏢 3層アリーナ</div>
-      <div id="roulette-note" style="font-size:11px; color:#aaa;">まもなくバトル開始！</div>
+      <div id="roulette-sub" style="font-size:13px; color:#f39c12; font-weight:bold; margin-bottom:8px;">同票のため実験環境をランダム選出中...</div>
+      <div id="roulette-slot" style="background:#070b12; border:2px solid #f1c40f; border-radius:10px; padding:16px 10px; font-size:20px; font-weight:bold; color:#fff; margin-bottom:8px;">🏢 3層立体ラボ</div>
+      <div id="roulette-note" style="font-size:11px; color:#aaa;">まもなく観測を開始します！</div>
     </div>
   </div>
 
   <div id="winner-overlay" style="display:none; position:absolute; inset:0; background:rgba(5,10,20,0.92); align-items:center; justify-content:center; padding:16px; z-index:40;">
     <div class="lobby-card" style="border-color:#f1c40f;">
-      <div style="font-size:44px; margin-bottom:4px;">🏆</div>
-      <h1 id="winner-name" style="font-size:22px; color:#f1c40f; margin-bottom:6px;">PLAYER 優勝！</h1>
-      <p style="font-size:12px; color:#ccc; margin-bottom:12px;">10キル先取達成！最終スコア</p>
+      <div style="font-size:44px; margin-bottom:4px;">🔬</div>
+      <h1 id="winner-name" style="font-size:20px; color:#f1c40f; margin-bottom:6px;">RESEARCHER 観測完了！</h1>
+      <p style="font-size:12px; color:#ccc; margin-bottom:12px;">10ポイント先取達成！最終計測データ</p>
       <div id="winner-scores" class="section" style="text-align:left; font-size:13px;"></div>
-      <button class="btn primary" style="font-size:15px;" onclick="closeWinnerToLobby()">待機ルームへ戻る</button>
+      <button class="btn primary" style="font-size:15px;" onclick="closeWinnerToLobby()">実験準備室へ戻る</button>
     </div>
   </div>
 
   <div id="settings-overlay" style="display:none; position:absolute; inset:0; background:rgba(5,10,20,0.94); align-items:center; justify-content:center; padding:12px; z-index:50;">
     <div class="lobby-card" style="border-color:#5dade2; text-align:left; max-height:94dvh; overflow-y:auto;">
-      <h1 style="text-align:center; font-size:18px; margin-bottom:8px;">⚙️ ゲーム設定</h1>
+      <h1 style="text-align:center; font-size:18px; margin-bottom:8px;">⚙️ 観測装置の設定</h1>
 
       <div class="section" style="padding:8px;">
-        <div style="font-size:12px; margin-bottom:5px;">👤 ユーザーネーム（最大10文字）</div>
+        <div style="font-size:12px; margin-bottom:5px;">👤 研究員ネーム（最大10文字）</div>
         <input id="player-name-input" type="text" maxlength="10" placeholder="名前を入力" class="name-input" oninput="savePlayerName()">
       </div>
 
       <div class="section" style="padding:8px;">
-        <div style="font-size:12px; margin-bottom:6px;">🎨 キャラカラー</div>
+        <div style="font-size:12px; margin-bottom:6px;">🎨 防護スーツカラー</div>
         <div style="display:flex; gap:8px; justify-content:center;">
           <button id="col-0" style="width:36px; height:26px; border-radius:6px; border:2px solid #fff; background:#e74c3c; cursor:pointer;" onclick="selectColor(0)"></button>
           <button id="col-1" style="width:36px; height:26px; border-radius:6px; border:1px solid #555; background:#3498db; cursor:pointer;" onclick="selectColor(1)"></button>
@@ -79,25 +79,25 @@
 
       <div class="section" style="padding:8px;">
         <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
-          <span>🎯 視点感度</span><strong id="val-sens" style="color:#f1c40f;">1.0倍</strong>
+          <span>🎯 センサー感度</span><strong id="val-sens" style="color:#f1c40f;">1.0倍</strong>
         </div>
         <input id="opt-sens" type="range" min="0.3" max="2.5" step="0.1" value="1.0" style="width:100%;" oninput="updateGameSettings()">
       </div>
 
       <div class="section" style="padding:8px;">
         <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">
-          <span>👁️ 視野角（FOV）</span><strong id="val-fov" style="color:#f1c40f;">75°</strong>
+          <span>👁️ レンズ視野角（FOV）</span><strong id="val-fov" style="color:#f1c40f;">75°</strong>
         </div>
         <input id="opt-fov" type="range" min="60" max="105" step="5" value="75" style="width:100%;" oninput="updateGameSettings()">
       </div>
 
       <div class="section" style="padding:8px; display:flex; justify-content:space-between; align-items:center;">
-        <span style="font-size:12px;">↕️ 上下視点の反転</span>
+        <span style="font-size:12px;">↕️ 上下軸の反転</span>
         <button id="btn-invert-y" class="btn" style="width:auto; padding:5px 12px; font-size:11px; background:#34495e;" onclick="toggleInvertY()">OFF（通常）</button>
       </div>
 
       <div class="section" style="padding:8px;">
-        <div style="font-size:12px; margin-bottom:6px;">➕ 照準（クロスヘア）の色</div>
+        <div style="font-size:12px; margin-bottom:6px;">➕ 光学照準の色</div>
         <div style="display:flex; gap:6px;">
           <button class="btn" style="padding:5px; font-size:11px; background:#555;" onclick="setCrosshairColor('#ffffff')">白</button>
           <button class="btn" style="padding:5px; font-size:11px; background:#27ae60;" onclick="setCrosshairColor('#00ff66')">緑</button>
@@ -111,75 +111,75 @@
   </div>
   <div id="lobby">
     <div class="lobby-card" style="max-height:94dvh; overflow-y:auto;">
-      <h1>🧱 VOXEL 3D FPS</h1>
-      <p class="sub">最大4人 立体アリーナ乱戦（10キル先取）</p>
+      <h1>🔬 3D 光学・力学ラボ</h1>
+      <p class="sub">最大4人 立体空間ビーム観測（10pt先取）</p>
 
       <div id="lobby-setup">
         <div class="section">
-          <div class="sec-title">📡 友達とリアルタイム対戦（最大4人）</div>
-          <button class="btn primary" onclick="createRoom()">部屋を作る（ID発行）</button>
+          <div class="sec-title">📡 共同実験室（最大4人リアルタイム通信）</div>
+          <button class="btn primary" onclick="createRoom()">実験室を作る（ID発行）</button>
           <div id="room-display" class="room-code"></div>
           <div class="join-row">
             <input id="join-id" type="tel" maxlength="4" placeholder="4桁ID">
-            <button class="btn" onclick="joinRoom()">参加する</button>
+            <button class="btn" onclick="joinRoom()">入室する</button>
           </div>
           <div id="net-status" class="status">未接続（通信待機中）</div>
         </div>
 
         <div class="section">
-          <div class="sec-title">🎯 1人で練習する（4ステージ選択）</div>
+          <div class="sec-title">🎯 単独シミュレーション（4つの実験場）</div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px;">
-            <button class="btn solo" style="font-size:11px; padding:7px 2px;" onclick="startSolo(0)">🏢 3層アリーナ</button>
-            <button class="btn solo" style="font-size:11px; padding:7px 2px;" onclick="startSolo(1)">🏙️ 迷路市街地</button>
-            <button class="btn solo" style="font-size:11px; padding:7px 2px;" onclick="startSolo(2)">🚀 宇宙ステーション</button>
-            <button class="btn solo" style="font-size:11px; padding:7px 2px;" onclick="startSolo(3)">🏛️ 古代の神殿</button>
+            <button class="btn solo" style="font-size:11px; padding:7px 2px;" onclick="startSolo(0)">🏢 3層立体ラボ</button>
+            <button class="btn solo" style="font-size:11px; padding:7px 2px;" onclick="startSolo(1)">🪞 光路迷宮室</button>
+            <button class="btn solo" style="font-size:11px; padding:7px 2px;" onclick="startSolo(2)">🪐 低重力モジュール</button>
+            <button class="btn solo" style="font-size:11px; padding:7px 2px;" onclick="startSolo(3)">🏛️ 音響力学ドーム</button>
           </div>
         </div>
 
-        <button class="btn" style="background:#34495e; margin-bottom:6px; font-size:12px;" onclick="openSettings()">⚙️ ゲーム設定（名前・色・感度・視野角）</button>
+        <button class="btn" style="background:#34495e; margin-bottom:6px; font-size:12px;" onclick="openSettings()">⚙️ 観測装置の設定（名前・色・感度・視野角）</button>
       </div>
 
       <div id="lobby-wait" style="display:none;">
         <div class="section" style="padding:8px;">
-          <div class="sec-title" id="wait-room-title">⚔️ 対戦待機ルーム（1/4人）</div>
+          <div class="sec-title" id="wait-room-title">🔬 実験準備室（1/4人）</div>
 
-          <button id="btn-rejoin-match" class="btn" style="display:none; background:#e67e22; margin-bottom:6px; font-size:13px;" onclick="rejoinActiveMatch()">⚔️ 進行中のバトルに再参戦！</button>
+          <button id="btn-rejoin-match" class="btn" style="display:none; background:#e67e22; margin-bottom:6px; font-size:13px;" onclick="rejoinActiveMatch()">🔬 進行中の実験に再合流！</button>
 
           <div style="margin-bottom:6px;">
-            <div style="font-size:11px; color:#f1c40f; margin-bottom:4px;">🗳️ ステージ投票（同票はランダム抽選）</div>
+            <div style="font-size:11px; color:#f1c40f; margin-bottom:4px;">🗳️ 実験環境の投票（同票はランダム選出）</div>
             <div id="vote-stage-btns" style="display:grid; grid-template-columns:1fr 1fr; gap:4px;"></div>
           </div>
 
           <div style="display:flex; gap:4px; margin-bottom:6px;">
-            <button id="wpn-0" class="btn" style="padding:5px 2px; font-size:11px; background:#27ae60;" onclick="selectWeapon(0)">⚖️標準</button>
-            <button id="wpn-1" class="btn" style="padding:5px 2px; font-size:11px; background:#34495e;" onclick="selectWeapon(1)">⚡連射</button>
-            <button id="wpn-2" class="btn" style="padding:5px 2px; font-size:11px; background:#34495e;" onclick="selectWeapon(2)">🎯狙撃</button>
+            <button id="wpn-0" class="btn" style="padding:5px 2px; font-size:11px; background:#27ae60;" onclick="selectWeapon(0)">🔵標準レーザー</button>
+            <button id="wpn-1" class="btn" style="padding:5px 2px; font-size:11px; background:#34495e;" onclick="selectWeapon(1)">⚡高頻度パルス</button>
+            <button id="wpn-2" class="btn" style="padding:5px 2px; font-size:11px; background:#34495e;" onclick="selectWeapon(2)">🔴収束ビーム</button>
           </div>
 
           <div id="wait-player-list" style="max-height:110px; overflow-y:auto;"></div>
 
           <div style="display:flex; gap:4px; margin-top:5px;">
             <button class="btn" style="padding:4px 2px; font-size:10px; background:#1f3a52;" onclick="sendQuickChat('よろしく！')">よろしく！</button>
-            <button class="btn" style="padding:4px 2px; font-size:10px; background:#1f3a52;" onclick="sendQuickChat('準備OK！')">準備OK！</button>
-            <button class="btn" style="padding:4px 2px; font-size:10px; background:#1f3a52;" onclick="sendQuickChat('ナイス！')">ナイス！</button>
-            <button class="btn" style="padding:4px 2px; font-size:10px; background:#1f3a52;" onclick="sendQuickChat('もう1戦！')">もう1戦！</button>
+            <button class="btn" style="padding:4px 2px; font-size:10px; background:#1f3a52;" onclick="sendQuickChat('準備完了！')">準備完了！</button>
+            <button class="btn" style="padding:4px 2px; font-size:10px; background:#1f3a52;" onclick="sendQuickChat('ナイス計測！')">ナイス計測！</button>
+            <button class="btn" style="padding:4px 2px; font-size:10px; background:#1f3a52;" onclick="sendQuickChat('もう1回！')">もう1回！</button>
           </div>
 
           <div id="chat-log" class="chat-box" style="height:50px; margin-top:4px;"></div>
           <div class="chat-input-row">
-            <input id="chat-input" type="text" maxlength="40" placeholder="メッセージを送る..." onkeydown="if(event.key==='Enter') sendChat()">
+            <input id="chat-input" type="text" maxlength="40" placeholder="連絡メモを送る..." onkeydown="if(event.key==='Enter') sendChat()">
             <button class="btn" style="width:auto; padding:5px 10px; font-size:11px;" onclick="sendChat()">送信</button>
           </div>
 
-          <button id="btn-ready" class="btn primary" style="margin-top:6px; font-size:14px;" onclick="toggleReady()">スタート（準備完了）</button>
+          <button id="btn-ready" class="btn primary" style="margin-top:6px; font-size:14px;" onclick="toggleReady()">実験開始（準備完了）</button>
           <div style="display:flex; gap:6px; margin-top:4px;">
             <button class="btn" style="background:#34495e; font-size:11px; padding:5px;" onclick="openSettings()">⚙️ 設定（名前・色・感度）</button>
-            <button class="btn" style="background:#555; font-size:11px; padding:5px;" onclick="leaveRoom()">部屋を出る</button>
+            <button class="btn" style="background:#555; font-size:11px; padding:5px;" onclick="leaveRoom()">退室する</button>
           </div>
         </div>
       </div>
 
-      <p class="hint">PC操作: WASD移動 / クリック射撃 / Rリロード</p>
+      <p class="hint">PC操作: WASD移動 / クリック照射 / R充電</p>
     </div>
   </div>
 </div>
