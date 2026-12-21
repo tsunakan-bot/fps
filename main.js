@@ -15,13 +15,13 @@ StageManager.load(scene, 0);
 const MAX_PITCH = 1.55;
 const SETTINGS_KEY = "voxelfps_settings_v1";
 const NAME_SAVE_KEY = "voxelfps_player_name_v1";
-const savedName = localStorage.getItem(NAME_SAVE_KEY) || "PLAYER";
+const savedName = localStorage.getItem(NAME_SAVE_KEY) || "RESEARCHER";
 const gameSettings = Object.assign({ sens: 1.0, fov: 75, invertY: false, crossColor: "#ffffff", colorIdx: 0 }, JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}"));
 
 const WEAPONS = [
-  { name: "⚖️標準", maxAmmo: 8, dmg: 20, speed: 0.95, reloadMs: 1400 },
-  { name: "⚡連射", maxAmmo: 16, dmg: 10, speed: 1.15, reloadMs: 1000 },
-  { name: "🎯狙撃", maxAmmo: 3, dmg: 50, speed: 1.65, reloadMs: 2000 }
+  { name: "🔵標準レーザー", maxAmmo: 8, dmg: 20, speed: 0.95, reloadMs: 1400 },
+  { name: "⚡高頻度パルス", maxAmmo: 16, dmg: 10, speed: 1.15, reloadMs: 1000 },
+  { name: "🔴収束ビーム", maxAmmo: 3, dmg: 50, speed: 1.65, reloadMs: 2000 }
 ];
 
 const player = {
@@ -30,7 +30,7 @@ const player = {
   hp: 100, weaponIdx: 0, colorIdx: gameSettings.colorIdx || 0, maxAmmo: 8, ammo: 8, isReloading: false, soloScore: 0
 };
 
-document.getElementById("player-name-input").value = savedName === "PLAYER" ? "" : savedName;
+document.getElementById("player-name-input").value = savedName === "RESEARCHER" ? "" : savedName;
 
 function applyGameSettings() {
   camera.fov = gameSettings.fov;
@@ -62,14 +62,10 @@ function applyGameSettings() {
 function openSettings() {
   if (isOnline && roomPlayers[myPeerId]?.ready) {
     roomPlayers[myPeerId].ready = false;
-    if (isHost) {
-      broadcastState();
-    } else {
-      updateWaitingUI();
-      sendNet({ type: "ready", val: false });
-    }
+    if (isHost) broadcastState();
+    else { updateWaitingUI(); sendNet({ type: "ready", val: false }); }
   }
-  document.getElementById("player-name-input").value = player.name === "PLAYER" ? "" : player.name;
+  document.getElementById("player-name-input").value = player.name === "RESEARCHER" ? "" : player.name;
   applyGameSettings();
   document.getElementById("settings-overlay").style.display = "flex";
 }
@@ -100,7 +96,7 @@ function setCrosshairColor(hex) {
 
 function savePlayerName() {
   const raw = document.getElementById("player-name-input").value.trim();
-  player.name = raw || "PLAYER";
+  player.name = raw || "RESEARCHER";
   localStorage.setItem(NAME_SAVE_KEY, player.name);
   updateHUD();
   if (isOnline && typeof syncMyProfile === "function") syncMyProfile();
